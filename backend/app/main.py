@@ -1,4 +1,5 @@
 from fastapi import Depends, FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
@@ -18,6 +19,20 @@ from app.consents.routes import router as consents_router
 app = FastAPI(
     title="Smart Medical Kitbox API",
     description="The consent endpoints implement a prototype workflow and are not a legally certified system.",
+)
+# Browser and Capacitor WebView clients. Native CapacitorHttp does not use CORS.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+        "https://localhost",
+        "http://localhost",
+        "http://localhost:5173",
+        "https://localhost:5173",
+        "capacitor://localhost",
+    ],
+    allow_credentials=False,
+    allow_methods=["*"],
+    allow_headers=["*"],
 )
 app.include_router(auth_router)
 app.include_router(audit_router)
