@@ -6,7 +6,8 @@ export type AppRoute =
   | { name: "household"; householdId: string }
   | { name: "member-new"; householdId: string }
   | { name: "member"; householdId: string; personId: string }
-  | { name: "consent"; householdId: string };
+  | { name: "consent"; householdId: string }
+  | { name: "visit-new"; householdId: string };
 
 const UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
 
@@ -28,6 +29,8 @@ export function parseHash(hash: string): AppRoute {
   if (consent) {
     return { name: "consent", householdId: consent[1] };
   }
+  const visitNew = path.match(new RegExp(`^/households/(${UUID})/visits/new$`));
+  if (visitNew) return { name: "visit-new", householdId: visitNew[1] };
   const memberNew = path.match(new RegExp(`^/households/(${UUID})/members/new$`));
   if (memberNew) {
     return { name: "member-new", householdId: memberNew[1] };
@@ -66,6 +69,8 @@ export function toHash(route: AppRoute): string {
       return `#/households/${route.householdId}/members/${route.personId}`;
     case "consent":
       return `#/households/${route.householdId}/consent`;
+    case "visit-new":
+      return `#/households/${route.householdId}/visits/new`;
   }
 }
 

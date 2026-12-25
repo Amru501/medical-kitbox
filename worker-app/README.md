@@ -46,4 +46,12 @@ npm test
 npm run build
 ```
 
-The navigation test checks the placeholder pages. The login flow and secure token storage remain unimplemented.
+## Online visit flow
+
+Open a household and choose **Start visit**. Select people present, add dated changes, enter encounter details, and review the readings before saving. The confirmation shows each reading's unit and measurement time.
+
+The backend currently has no approved observation units, ranges, or MUAC eligibility rules. Reading entry is disabled until matching doctor-approved settings are supplied in `src/visits/clinicalPolicy.ts`. Urgent thresholds are empty. The backend currently rejects MUAC even if the app's eligibility settings are populated, so its implementation must be updated before MUAC can be saved.
+
+The backend creates members, visits, and encounters through separate requests. The app keeps acknowledged IDs in memory during the flow. If a connection fails while saving, check whether that step was saved before retrying. Leaving the flow or closing the app loses the in-memory progress.
+
+For Android, run `npm run android:sync`, then use **Run** in Android Studio. Test with synthetic household data. The component tests use synthetic clinical rules exclusively in tests.

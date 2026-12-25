@@ -94,6 +94,13 @@ export default function HouseholdPage({ householdId }: { householdId: string }) 
           </dl>
           <button
             type="button"
+            className="mt-5 min-h-16 w-full rounded-md bg-teal-800 text-lg font-semibold text-white"
+            onClick={() => go({ name: "visit-new", householdId })}
+          >
+            {t("visit.start")}
+          </button>
+          <button
+            type="button"
             className="mt-5 min-h-16 w-full rounded-md border border-teal-800 text-lg font-semibold text-teal-800"
             onClick={() => go({ name: "consent", householdId })}
           >

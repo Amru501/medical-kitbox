@@ -6,6 +6,7 @@ import CreateHouseholdPage from "./households/CreateHouseholdPage";
 import HouseholdPage from "./households/HouseholdPage";
 import HouseholdsPage from "./households/HouseholdsPage";
 import MemberPage from "./households/MemberPage";
+import VisitWizard from "./visits/VisitWizard";
 import { go, parseHash, type AppTab } from "./lib/hashRoute";
 
 const pages = ["households", "visits", "followUps", "settings"] as const;
@@ -38,6 +39,7 @@ export default function App() {
           <MemberPage householdId={route.householdId} personId={route.personId} />
         ) : null}
         {route.name === "consent" ? <ConsentPage householdId={route.householdId} /> : null}
+        {route.name === "visit-new" ? <VisitWizard key={route.householdId} householdId={route.householdId} /> : null}
         {route.name === "tab" && route.tab === "visits" ? (
           <>
             <h1 className="text-3xl font-bold">{t("visits")}</h1>
