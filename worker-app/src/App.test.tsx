@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, cleanup } from "@testing-library/react";
+import { fireEvent, render, screen, cleanup, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import "./i18n";
 
@@ -22,31 +22,39 @@ vi.mock("./auth/useAuth", () => ({
   useAuth: () => mockAuth,
 }));
 
+vi.mock("./households/householdApi", () => ({
+  fetchAllHouseholds: vi.fn(async () => []),
+}));
+
 import App from "./App";
 
 afterEach(() => {
   cleanup();
+  window.location.hash = "";
   vi.clearAllMocks();
 });
 
 beforeEach(() => {
   mockAuth.status = "signedIn";
+  window.location.hash = "";
 });
 
-test("navigation opens each placeholder page", () => {
+test("navigation opens each placeholder page", async () => {
   render(<App />);
-  expect(screen.getByRole("heading", { name: "Households" })).toBeTruthy();
+  await waitFor(() => {
+    expect(screen.getByRole("heading", { name: "Households" })).toBeTruthy();
+  });
   fireEvent.click(screen.getByRole("button", { name: "Visits" }));
-  expect(screen.getByRole("heading", { name: "Visits" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Visits" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Follow-ups" }));
-  expect(screen.getByRole("heading", { name: "Follow-ups" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Follow-ups" })).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Settings" }));
-  expect(screen.getByRole("heading", { name: "Settings" })).toBeTruthy();
+  expect(await screen.findByRole("heading", { name: "Settings" })).toBeTruthy();
 });
 
 test("settings shows the signed-in worker name, role, and logs out", () => {
+  window.location.hash = "#/settings";
   render(<App />);
-  fireEvent.click(screen.getByRole("button", { name: "Settings" }));
   expect(screen.getByText("Synthetic Field Worker")).toBeTruthy();
   expect(screen.getByText("Field worker")).toBeTruthy();
   fireEvent.click(screen.getByRole("button", { name: "Log out" }));
