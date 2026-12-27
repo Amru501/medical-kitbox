@@ -2,10 +2,13 @@ import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "rea
 import { useTranslation } from "react-i18next";
 import { ApiError, NetworkError } from "../api/errors";
 import { getHousehold } from "../households/householdApi";
+import { getLocalHouseholdDetail } from "../households/localHouseholds";
 import { go } from "../lib/hashRoute";
+import { useAppLock } from "../lock/AppLockContext";
 import { ErrorBanner } from "../ui/ErrorBanner";
 import { clinicalPolicy, isUrgent, muacEligible, policyReady, readingTypes, type Person, type ReadingType } from "./clinicalPolicy";
 import { newSaveProgress, prepareVisit, saveVisit, VisitValidationError, type PreparedVisit } from "./saveVisit";
+import { saveVisitLocal } from "./saveVisitLocal";
 import { emptyEncounter, type EncounterDraft, type ExistingEvent, type GlucoseContext, type NewMember, type VisitDraft } from "./types";
 import { readingKey, validateVisit, type ReadingErrors } from "./visitValidation";
 
@@ -26,6 +29,9 @@ function Field({ label, children, error }: { label: string; children: ReactNode;
 
 export default function VisitWizard({ householdId }: { householdId: string }) {
   const { t } = useTranslation();
+  const appLock = useAppLock();
+  const repo = appLock?.repository ?? null;
+  const syncNow = appLock?.syncNow;
   const [draft, setDraft] = useState<VisitDraft | null>(null);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [stage, setStage] = useState<"select" | "details" | "review" | "done">("select");
@@ -40,12 +46,20 @@ export default function VisitWizard({ householdId }: { householdId: string }) {
   async function load() {
     setLoadError(null);
     try {
+      if (repo) {
+        const local = await getLocalHouseholdDetail(repo, householdId);
+        if (local) {
+          setDraft({ householdId, people: local.people.filter(p => p.status === "active"), presentIds: [],
+            newMembers: [], events: [], encounters: {}, visitedAt: new Date().toISOString() });
+          return;
+        }
+      }
       const household = await getHousehold(householdId);
       setDraft({ householdId, people: household.people.filter(p => p.status === "active"), presentIds: [],
         newMembers: [], events: [], encounters: {}, visitedAt: new Date().toISOString() });
     } catch (error) { setLoadError(error); }
   }
-  useEffect(() => { void load(); }, [householdId]);
+  useEffect(() => { void load(); }, [householdId, repo]);
 
   if (!draft) return loadError
     ? <ErrorBanner error={loadError} onRetry={() => void load()} />
@@ -72,7 +86,11 @@ export default function VisitWizard({ householdId }: { householdId: string }) {
     setBusy(true);
     setSaveError(null);
     try {
-      await saveVisit(prepared, progress.current);
+      if (repo) {
+        await saveVisitLocal(repo, prepared, { syncNow });
+      } else {
+        await saveVisit(prepared, progress.current);
+      }
       setStage("done");
     } catch (error) {
       if (error instanceof VisitValidationError) {

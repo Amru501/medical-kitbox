@@ -1,9 +1,15 @@
 import { SecureStorage } from "@aparajita/capacitor-secure-storage";
 import { CapacitorSQLite } from "@capacitor-community/sqlite";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, registerPlugin } from "@capacitor/core";
 import { APP_LOCK_STORAGE_KEY } from "../lock/pin";
 import { DB_KEY_STORAGE_NAME, DB_KEY_STORAGE_PREFIX } from "./key";
 import { DATABASE_NAME, resetEncryptedRepositoryConnection, type LocalRepository } from "./repository";
+
+interface DatabaseWipePlugin {
+  deleteDatabaseFile(options: { name: string }): Promise<{ deleted: boolean }>;
+}
+
+const DatabaseWipe = registerPlugin<DatabaseWipePlugin>("DatabaseWipe");
 
 export interface WipeDeps {
   closeDatabase: () => Promise<void>;
@@ -11,6 +17,17 @@ export interface WipeDeps {
   clearPluginSecret: () => Promise<void>;
   removeSecureKeys: () => Promise<void>;
   logoutSession: () => Promise<void>;
+}
+
+async function defaultDeleteDatabase(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  try {
+    await CapacitorSQLite.deleteDatabase({ database: DATABASE_NAME });
+  } catch {
+    // Fallback for unreadable/closed DBs where CapacitorSQLite refuses to delete
+    // without an open connection or matching passphrase.
+  }
+  await DatabaseWipe.deleteDatabaseFile({ name: `${DATABASE_NAME}SQLite.db` });
 }
 
 async function defaultRemoveSecureKeys(): Promise<void> {
@@ -36,10 +53,7 @@ export async function wipeLocalData(
   const isNative = Capacitor.isNativePlatform();
   const deps: WipeDeps = {
     closeDatabase: overrides.closeDatabase ?? resetEncryptedRepositoryConnection,
-    deleteDatabase: overrides.deleteDatabase ?? (async () => {
-      if (!isNative) return;
-      await CapacitorSQLite.deleteDatabase({ database: DATABASE_NAME });
-    }),
+    deleteDatabase: overrides.deleteDatabase ?? defaultDeleteDatabase,
     clearPluginSecret: overrides.clearPluginSecret ?? (async () => {
       if (!isNative) return;
       await CapacitorSQLite.clearEncryptionSecret();
@@ -48,8 +62,10 @@ export async function wipeLocalData(
     logoutSession: overrides.logoutSession ?? logoutSession,
   };
 
-  await deps.closeDatabase().catch(() => undefined);
+  // Delete before closing: @capacitor-community/sqlite's deleteDatabase() requires an
+  // existing connection in dbDict and skips open() when the connection is already open.
   await deps.deleteDatabase().catch(() => undefined);
+  await deps.closeDatabase().catch(() => undefined);
   await deps.clearPluginSecret().catch(() => undefined);
   await deps.removeSecureKeys().catch(() => undefined);
   await deps.logoutSession();

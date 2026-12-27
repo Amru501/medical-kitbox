@@ -34,6 +34,6 @@ describe("wipe helpers", () => {
         removeSecureKeys: vi.fn(async () => { order.push("removeKeys"); }),
       },
     );
-    expect(order).toEqual(["close", "delete", "clearSecret", "removeKeys", "logout"]);
+    expect(order).toEqual(["delete", "close", "clearSecret", "removeKeys", "logout"]);
   });
 });

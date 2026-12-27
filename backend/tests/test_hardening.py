@@ -247,6 +247,26 @@ def test_security_headers_cors_and_readiness(monkeypatch):
         _ = Settings(cors_allowed_origins="*").cors_origins_list
 
 
+def test_docs_csp_relaxed_only_in_development(monkeypatch):
+    client = TestClient(app)
+
+    monkeypatch.setattr(settings, "environment", "development")
+    dev_docs = client.get("/docs")
+    assert dev_docs.status_code == 200
+    assert "https://cdn.jsdelivr.net" in dev_docs.headers["content-security-policy"]
+    assert "https://fastapi.tiangolo.com" in dev_docs.headers["content-security-policy"]
+    assert "frame-ancestors 'none'" in dev_docs.headers["content-security-policy"]
+
+    # API routes (and /openapi.json) still keep the strict CSP in development.
+    dev_schema = client.get("/openapi.json")
+    assert dev_schema.headers["content-security-policy"] == "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+
+    # In production, /docs keeps the strict CSP too.
+    monkeypatch.setattr(settings, "environment", "production")
+    prod_docs = client.get("/docs")
+    assert prod_docs.headers["content-security-policy"] == "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+
+
 def test_request_size_limit_and_consistent_error_responses():
     mini = FastAPI()
     register_error_handlers(mini)

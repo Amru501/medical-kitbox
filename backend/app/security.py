@@ -49,6 +49,19 @@ def enforce_sensitive_rate_limit(request: Request, scope: str, *, limit: int | N
     sensitive_rate_limiter.check(f"{scope}:{client_ip}", max_requests)
 
 
+_API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'"
+_DOCS_PATHS = {"/docs", "/docs/oauth2-redirect", "/redoc"}
+_DOCS_CSP = (
+    "default-src 'self'; "
+    "script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; "
+    "img-src 'self' data: https://fastapi.tiangolo.com; "
+    "connect-src 'self' https://cdn.jsdelivr.net; "
+    "frame-ancestors 'none'; "
+    "base-uri 'self'"
+)
+
+
 class SecurityHeadersMiddleware(BaseHTTPMiddleware):
     """Apply restrictive default HTTP security headers to all API responses."""
 
@@ -58,9 +71,13 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         response.headers.setdefault("X-Frame-Options", "DENY")
         response.headers.setdefault("Referrer-Policy", "no-referrer")
         response.headers.setdefault("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        is_dev_docs = (
+            settings.environment.casefold() == "development"
+            and request.url.path in _DOCS_PATHS
+        )
         response.headers.setdefault(
             "Content-Security-Policy",
-            "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+            _DOCS_CSP if is_dev_docs else _API_CSP,
         )
         response.headers.setdefault("X-Permitted-Cross-Domain-Policies", "none")
         if settings.environment.casefold() != "development" or request.url.scheme == "https":

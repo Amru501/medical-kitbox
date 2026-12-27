@@ -1,26 +1,62 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAppLock } from "../lock/AppLockContext";
 import { ErrorBanner } from "../ui/ErrorBanner";
 import { PullRefresh } from "../ui/PullRefresh";
+import { SyncStatusBadge } from "../ui/SyncStatusBadge";
 import { go } from "../lib/hashRoute";
 import { fetchAllHouseholds, type HouseholdSummary } from "./householdApi";
+import {
+  cacheServerHouseholds,
+  listLocalHouseholds,
+  type LocalHouseholdSummary,
+} from "./localHouseholds";
 import { matchesHouseholdSearch } from "./search";
+
+type HouseholdListItem = HouseholdSummary | LocalHouseholdSummary;
 
 export default function HouseholdsPage() {
   const { t } = useTranslation();
-  const [items, setItems] = useState<HouseholdSummary[] | null>(null);
+  const appLock = useAppLock();
+  const repo = appLock?.repository ?? null;
+  const syncNow = appLock?.syncNow;
+  const [items, setItems] = useState<HouseholdListItem[] | null>(null);
   const [error, setError] = useState<unknown>(null);
   const [query, setQuery] = useState("");
 
+  const loadFromDb = useCallback(async () => {
+    if (!repo) return;
+    setItems(await listLocalHouseholds(repo));
+  }, [repo]);
+
   const load = useCallback(async () => {
     setError(null);
+    if (!repo) {
+      try {
+        setItems(await fetchAllHouseholds());
+      } catch (caught) {
+        setError(caught);
+      }
+      return;
+    }
+
     try {
-      const rows = await fetchAllHouseholds();
-      setItems(rows);
+      await loadFromDb();
     } catch (caught) {
       setError(caught);
+      return;
     }
-  }, []);
+
+    // Best-effort sync and cache refresh; local DB remains the source of truth.
+    try {
+      if (syncNow) await syncNow();
+      const remote = await fetchAllHouseholds();
+      await cacheServerHouseholds(repo, remote);
+      await loadFromDb();
+    } catch {
+      // Offline or unreachable: keep showing locally stored households.
+    }
+  }, [repo, syncNow, loadFromDb]);
 
   useEffect(() => {
     void load();
@@ -86,7 +122,12 @@ export default function HouseholdsPage() {
                 className="min-h-16 w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-left text-lg"
                 onClick={() => go({ name: "household", householdId: household.id })}
               >
-                <span className="block font-semibold">{household.house_name}</span>
+                <span className="flex items-center justify-between gap-2">
+                  <span className="font-semibold">{household.house_name}</span>
+                  {"sync_state" in household ? (
+                    <SyncStatusBadge state={household.sync_state} />
+                  ) : null}
+                </span>
                 <span className="block text-slate-700">
                   {household.building_number} · {household.village_or_ward}
                 </span>

@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "../auth/useAuth";
 import { getEncryptedRepository, type LocalRepository } from "../db/repository";
 import { countUnsyncedEntries, wipeLocalData } from "../db/wipe";
+import { startPersistentSync } from "../sync/persistentQueue";
 import { AppLockContext } from "./AppLockContext";
 import { BACKGROUND_LOCK_MS, createBackgroundLockTracker } from "./backgroundLock";
 import { nativeBiometrics, type BiometricAdapter } from "./biometrics";
@@ -54,7 +55,10 @@ export function AppLockGate({
   const [busy, setBusy] = useState(false);
   const [biometricsAvailable, setBiometricsAvailable] = useState(false);
   const [unsyncedCount, setUnsyncedCount] = useState(0);
+  const [repository, setRepository] = useState<LocalRepository | null>(null);
   const repoRef = useRef<LocalRepository | null>(null);
+  const syncNowRef = useRef<() => Promise<void>>(async () => {});
+  const stopSyncRef = useRef<(() => void) | null>(null);
 
   const pinStore = deps?.pinStore;
   const biometrics = deps?.biometrics ?? nativeBiometrics;
@@ -140,12 +144,28 @@ export function AppLockGate({
     try {
       const repo = await openRepository();
       repoRef.current = repo;
+      setRepository(repo);
+      stopSyncRef.current?.();
+      try {
+        const started = await startPersistentSync(repo, () => undefined);
+        syncNowRef.current = started.syncNow;
+        stopSyncRef.current = started.stop;
+      } catch {
+        // Keep the unlocked local DB usable even if initial sync scheduling fails.
+      }
       setError(null);
       setPhase("unlocked");
-    } catch {
+    } catch (err) {
       // Do not silently delete or recreate an unreadable encrypted database.
+      stopSyncRef.current?.();
+      stopSyncRef.current = null;
       repoRef.current = null;
-      setPhase("dbUnreadable");
+      setRepository(null);
+      if (err instanceof Error && err.message === "db_native_required") {
+        setPhase("unsupported");
+      } else {
+        setPhase("dbUnreadable");
+      }
     }
   }, [openRepository]);
 
@@ -220,7 +240,10 @@ export function AppLockGate({
   const handleConfirmedWipeAndLogout = useCallback(async () => {
     setBusy(true);
     try {
+      stopSyncRef.current?.();
+      stopSyncRef.current = null;
       repoRef.current = null;
+      setRepository(null);
       await wipe(logout);
     } finally {
       setBusy(false);
@@ -239,7 +262,17 @@ export function AppLockGate({
     await handleConfirmedWipeAndLogout();
   }, [handleConfirmedWipeAndLogout]);
 
-  const contextValue = useMemo(() => ({ requestLogout }), [requestLogout]);
+  const syncNow = useCallback(() => syncNowRef.current(), []);
+
+  useEffect(() => () => {
+    stopSyncRef.current?.();
+    stopSyncRef.current = null;
+  }, []);
+
+  const contextValue = useMemo(
+    () => ({ requestLogout, repository, syncNow }),
+    [requestLogout, repository, syncNow],
+  );
 
   if (status !== "signedIn") {
     return <>{children}</>;

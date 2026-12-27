@@ -164,12 +164,21 @@ function mapQueueEntry(row: RawQueueRow): QueueEntry {
 }
 
 const ENTITY_SYNC_SQL: Record<SyncItem["kind"], string> = {
-  household: `UPDATE households SET sync_state = ?, server_id = COALESCE(?, server_id), updated_at = ? WHERE id = ?`,
-  person: `UPDATE people SET sync_state = ?, server_id = COALESCE(?, server_id), updated_at = ? WHERE id = ?`,
+  household: `UPDATE households SET sync_state = ?, server_id = COALESCE(?, server_id), updated_at = ? WHERE id = ? OR (server_id IS NOT NULL AND server_id = ?)`,
+  person: `UPDATE people SET sync_state = ?, server_id = COALESCE(?, server_id), updated_at = ? WHERE id = ? OR (server_id IS NOT NULL AND server_id = ?)`,
   visit: `UPDATE visits SET sync_state = ?, server_id = COALESCE(?, server_id), updated_at = ? WHERE id = ?`,
   encounter: `UPDATE encounters SET sync_state = ?, server_id = COALESCE(?, server_id), updated_at = ? WHERE id = ?`,
   // Only sync metadata changes here; clinical measurement fields remain immutable.
   observation: `UPDATE observations SET sync_state = ?, server_id = COALESCE(?, server_id) WHERE client_id = ?`,
+};
+
+export type VisitBundle = {
+  newPeople?: PersonRecord[];
+  statusChanges?: { id: string; status: Exclude<PersonStatus, "active">; statusDate: string; updatedAt: string }[];
+  visit: VisitRecord;
+  encounters: EncounterRecord[];
+  observations: ObservationRecord[];
+  queueEntries: QueueEntry[];
 };
 
 export interface LocalRepository extends QueueRepository {
@@ -195,6 +204,9 @@ export interface LocalRepository extends QueueRepository {
   insertObservation(record: ObservationRecord): Promise<void>;
   getObservation(id: string): Promise<ObservationRecord | null>;
   listObservationsByEncounter(encounterId: string): Promise<ObservationRecord[]>;
+
+  /** Atomically write a visit, its encounters, observations, optional new people, and queue entries. */
+  saveVisitBundle(bundle: VisitBundle): Promise<void>;
 
   // QueueRepository (sync_queue table)
   list(): Promise<QueueEntry[]>;
@@ -480,6 +492,156 @@ export function createRepository(
       );
     },
 
+    async saveVisitBundle(bundle) {
+      const now = clock();
+      await withTransaction(async () => {
+        for (const person of bundle.newPeople ?? []) {
+          await db.run(
+            `INSERT INTO people (
+              id, server_id, household_id, full_name, date_of_birth, sex,
+              relationship_to_head, blood_group, phone, email, email_verified_at,
+              is_pregnant, status, status_date, visible_to_head, notes_for_doctor,
+              sync_state, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              person.id,
+              person.server_id,
+              person.household_id,
+              person.full_name,
+              person.date_of_birth,
+              person.sex,
+              person.relationship_to_head,
+              person.blood_group,
+              person.phone,
+              person.email,
+              person.email_verified_at,
+              fromNullableBool(person.is_pregnant),
+              person.status,
+              person.status_date,
+              fromBool(person.visible_to_head),
+              person.notes_for_doctor,
+              person.sync_state,
+              person.created_at,
+              person.updated_at,
+            ],
+            true,
+          );
+        }
+
+        for (const change of bundle.statusChanges ?? []) {
+          await db.run(
+            `UPDATE people SET status = ?, status_date = ?, updated_at = ? WHERE id = ?`,
+            [change.status, change.statusDate, change.updatedAt, change.id],
+            true,
+          );
+        }
+
+        const visit = bundle.visit;
+        await db.run(
+          `INSERT INTO visits (
+            id, server_id, household_id, worker_id, facility_id,
+            visited_at, notes, sync_state, created_at, updated_at
+          ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          [
+            visit.id,
+            visit.server_id,
+            visit.household_id,
+            visit.worker_id,
+            visit.facility_id,
+            visit.visited_at,
+            visit.notes,
+            visit.sync_state,
+            visit.created_at,
+            visit.updated_at,
+          ],
+          true,
+        );
+
+        for (const encounter of bundle.encounters) {
+          await db.run(
+            `INSERT INTO encounters (
+              id, server_id, visit_id, person_id, symptoms_text,
+              medicine_changes, referral_flag, follow_up_date,
+              sync_state, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              encounter.id,
+              encounter.server_id,
+              encounter.visit_id,
+              encounter.person_id,
+              encounter.symptoms_text,
+              encounter.medicine_changes,
+              fromBool(encounter.referral_flag),
+              encounter.follow_up_date,
+              encounter.sync_state,
+              encounter.created_at,
+              encounter.updated_at,
+            ],
+            true,
+          );
+        }
+
+        for (const obs of bundle.observations) {
+          await db.run(
+            `INSERT INTO observations (
+              id, server_id, encounter_id, type, value, value_secondary,
+              unit, glucose_context, measured_at, source, device_id,
+              client_id, amends_id, sync_state, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              obs.id,
+              obs.server_id,
+              obs.encounter_id,
+              obs.type,
+              obs.value,
+              obs.value_secondary,
+              obs.unit,
+              obs.glucose_context,
+              obs.measured_at,
+              obs.source,
+              obs.device_id,
+              obs.client_id,
+              obs.amends_id,
+              obs.sync_state,
+              obs.created_at,
+            ],
+            true,
+          );
+        }
+
+        for (const entry of bundle.queueEntries) {
+          const item = entry.item;
+          const serverId: SqlValue = entry.serverId ?? null;
+          const receivedAt: SqlValue = entry.receivedAt ?? null;
+          const retryAt: SqlValue = entry.retryAt ?? null;
+          const failure: SqlValue = entry.failure ?? null;
+          await db.run(
+            `INSERT INTO sync_queue (
+              local_id, kind, operation, payload_json, state, attempts,
+              server_id, server_received_at, retry_at, failure,
+              client_timestamp, created_at, updated_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              item.client_id,
+              item.kind,
+              item.operation,
+              JSON.stringify(item),
+              entry.state,
+              entry.attempts,
+              serverId,
+              receivedAt,
+              retryAt,
+              failure,
+              item.client_timestamp,
+              now,
+              now,
+            ],
+            true,
+          );
+        }
+      });
+    },
+
     async list() {
       const rows = await db.query<RawQueueRow>(
         `SELECT local_id, kind, operation, payload_json, state, attempts,
@@ -540,7 +702,9 @@ export function createRepository(
 
           const syncParams: SqlValue[] = item.kind === "observation"
             ? [entry.state, serverId, item.client_id]
-            : [entry.state, serverId, now, item.client_id];
+            : item.kind === "household" || item.kind === "person"
+              ? [entry.state, serverId, now, item.client_id, item.target_id ?? null]
+              : [entry.state, serverId, now, item.client_id];
           await db.run(ENTITY_SYNC_SQL[item.kind], syncParams, true);
         }
       });
@@ -597,32 +761,25 @@ export async function openEncryptedRepository(keyStore?: SecureKeyStore): Promis
     await sqlite.setEncryptionSecret(key);
   }
 
-  let connection: SQLiteDBConnection;
-  let openSucceeded = false;
-  try {
-    const existing = await sqlite.isConnection(DATABASE_NAME, false);
-    connection = existing.result
-      ? await sqlite.retrieveConnection(DATABASE_NAME, false)
-      : await sqlite.createConnection(DATABASE_NAME, true, "secret", INITIAL_SCHEMA_VERSION, false);
-    await connection.open();
-    openSucceeded = true;
-  } finally {
-    // @capacitor-community/sqlite reads its secret only inside open().
-    // Clearing it immediately keeps the key solely in @aparajita/capacitor-secure-storage at rest.
-    if (openSucceeded) {
-      await sqlite.clearEncryptionSecret();
-    } else {
-      await sqlite.clearEncryptionSecret().catch(() => undefined);
-    }
-  }
+  const existing = await sqlite.isConnection(DATABASE_NAME, false);
+  const connection = existing.result
+    ? await sqlite.retrieveConnection(DATABASE_NAME, false)
+    : await sqlite.createConnection(DATABASE_NAME, true, "secret", INITIAL_SCHEMA_VERSION, false);
+  await connection.open();
 
   const executor = wrapCapacitorConnection(connection);
-  await executor.execute("PRAGMA foreign_keys = ON");
+  // Note: @capacitor-community/sqlite's clearEncryptionSecret() calls closeAllConnections(),
+  // so it must not run while the connection is open. Clear the plugin copy in onClose() instead.
+  await executor.execute("PRAGMA foreign_keys = ON", true);
   await runMigrations(executor);
 
   return createRepository(executor, undefined, async () => {
-    await sqlite.closeConnection(DATABASE_NAME, false);
     openRepositoryPromise = undefined;
+    try {
+      await sqlite.closeConnection(DATABASE_NAME, false);
+    } finally {
+      await sqlite.clearEncryptionSecret().catch(() => undefined);
+    }
   });
 }
 

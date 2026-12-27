@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
+import type { VisitRecord } from "../db/repository";
+import { useAppLock } from "../lock/AppLockContext";
 import { ErrorBanner } from "../ui/ErrorBanner";
+import { SyncStatusBadge } from "../ui/SyncStatusBadge";
 import { go } from "../lib/hashRoute";
 import { ageInYears } from "./age";
 import HeadEmailSection from "./HeadEmailSection";
@@ -13,22 +16,63 @@ import {
   type HouseholdDetail,
   type PersonRead,
 } from "./householdApi";
+import {
+  cacheServerHouseholdDetail,
+  getLocalHouseholdDetail,
+  type LocalHouseholdDetail,
+  type LocalPersonRead,
+} from "./localHouseholds";
+
+type ViewHousehold = HouseholdDetail | LocalHouseholdDetail;
+type ViewPerson = PersonRead | LocalPersonRead;
 
 export default function HouseholdPage({ householdId }: { householdId: string }) {
   const { t } = useTranslation();
-  const [household, setHousehold] = useState<HouseholdDetail | null>(null);
+  const appLock = useAppLock();
+  const repo = appLock?.repository ?? null;
+  const syncNow = appLock?.syncNow;
+  const [household, setHousehold] = useState<ViewHousehold | null>(null);
+  const [visits, setVisits] = useState<VisitRecord[]>([]);
   const [error, setError] = useState<unknown>(null);
   const [headError, setHeadError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
+    if (!repo) {
+      try {
+        setHousehold(await getHousehold(householdId));
+      } catch (caught) {
+        setError(caught);
+      }
+      return;
+    }
+
     try {
-      setHousehold(await getHousehold(householdId));
+      const local = await getLocalHouseholdDetail(repo, householdId);
+      if (local) setHousehold(local);
+      if (repo.listVisitsByHousehold) {
+        setVisits(await repo.listVisitsByHousehold(householdId));
+      }
+
+      // Best-effort refresh using server_id when mapped, without overwriting unsynced local edits.
+      const lookupId = local?.server_id ?? householdId;
+      try {
+        if (syncNow) await syncNow();
+        const remote = await getHousehold(lookupId);
+        await cacheServerHouseholdDetail(repo, remote);
+        const refreshed = await getLocalHouseholdDetail(repo, householdId);
+        if (refreshed) setHousehold(refreshed);
+        if (repo.listVisitsByHousehold) {
+          setVisits(await repo.listVisitsByHousehold(householdId));
+        }
+      } catch {
+        if (!local) throw new Error("household_not_found");
+      }
     } catch (caught) {
       setError(caught);
     }
-  }, [householdId]);
+  }, [householdId, repo, syncNow]);
 
   useEffect(() => {
     void load();
@@ -77,7 +121,10 @@ export default function HouseholdPage({ householdId }: { householdId: string }) 
       ) : null}
       {household ? (
         <>
-          <h1 className="mt-3 text-3xl font-bold">{household.house_name}</h1>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <h1 className="text-3xl font-bold">{household.house_name}</h1>
+            {"sync_state" in household ? <SyncStatusBadge state={household.sync_state} /> : null}
+          </div>
           <dl className="mt-4 space-y-2 text-lg text-slate-700">
             <div>
               <dt className="font-medium text-slate-900">{t("buildingNumber")}</dt>
@@ -128,6 +175,29 @@ export default function HouseholdPage({ householdId }: { householdId: string }) 
             householdId={householdId}
             headPersonId={household.head_person_id}
           />
+          {visits.length > 0 ? (
+            <section className="mt-8">
+              <h2 className="text-2xl font-semibold">{t("visits")}</h2>
+              <ul className="mt-3 space-y-3">
+                {visits.map((visit) => (
+                  <li
+                    key={visit.id}
+                    className="rounded-md border border-slate-300 bg-white px-4 py-3 text-lg"
+                  >
+                    <span className="flex items-center justify-between gap-2">
+                      <span className="font-semibold">
+                        {new Date(visit.visited_at).toLocaleString()}
+                      </span>
+                      <SyncStatusBadge state={visit.sync_state} />
+                    </span>
+                    {visit.notes ? (
+                      <span className="block text-slate-700">{visit.notes}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
           <HeadEmailSection
             key={household.updated_at}
             household={household}
@@ -170,7 +240,7 @@ function MemberList({
 }: {
   heading: string;
   empty: string;
-  people: PersonRead[];
+  people: ViewPerson[];
   householdId: string;
   headPersonId: string | null;
 }) {
@@ -187,7 +257,10 @@ function MemberList({
               className="min-h-16 w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-left text-lg"
               onClick={() => go({ name: "member", householdId, personId: person.id })}
             >
-              <span className="block font-semibold">{person.full_name}</span>
+              <span className="flex items-center justify-between gap-2">
+                <span className="font-semibold">{person.full_name}</span>
+                {"sync_state" in person ? <SyncStatusBadge state={person.sync_state} /> : null}
+              </span>
               <span className="block text-slate-700">
                 {t("ageYears", { count: ageInYears(person.date_of_birth) })} · {t(`personStatus.${person.status}`)}
                 {headPersonId === person.id ? ` · ${t("isHouseholdHead")}` : ""}

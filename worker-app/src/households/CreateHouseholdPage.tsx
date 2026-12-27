@@ -1,12 +1,17 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useAppLock } from "../lock/AppLockContext";
 import { ErrorBanner } from "../ui/ErrorBanner";
 import { go } from "../lib/hashRoute";
 import HouseholdForm from "./HouseholdForm";
 import { createHousehold, type HouseholdCreate } from "./householdApi";
+import { createHouseholdLocal } from "./localHouseholds";
 
 export default function CreateHouseholdPage() {
   const { t } = useTranslation();
+  const appLock = useAppLock();
+  const repo = appLock?.repository ?? null;
+  const syncNow = appLock?.syncNow;
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -14,7 +19,9 @@ export default function CreateHouseholdPage() {
     setSaving(true);
     setError(null);
     try {
-      const created = await createHousehold(values);
+      const created = repo
+        ? await createHouseholdLocal(repo, values, { syncNow })
+        : await createHousehold(values);
       go({ name: "household", householdId: created.id });
     } catch (caught) {
       setError(caught);
