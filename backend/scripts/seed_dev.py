@@ -50,6 +50,21 @@ def main() -> None:
                 UserRole.system_operator,
                 None,
             ),
+            (
+                "doctor-clinic",
+                "Synthetic Clinic Doctor",
+                "doctor-clinic@example.test",
+                UserRole.doctor,
+                "DEV-CLINIC",
+            ),
+            (
+                "admin-clinic",
+                "Synthetic Clinic Admin",
+                "admin-clinic@example.test",
+                UserRole.hospital_admin,
+                "DEV-CLINIC",
+            ),
+            ("worker2", "Synthetic Worker Two", "worker2@example.test", UserRole.worker, "DEV-CLINIC"),
         )
         for _, full_name, email, role, facility_code in seed_users:
             existing = db.scalar(select(User).where(User.email == email))

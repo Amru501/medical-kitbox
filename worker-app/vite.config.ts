@@ -4,6 +4,9 @@ import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  test: { environment: "jsdom" },
+  test: {
+    environment: "jsdom",
+    env: { VITE_API_URL: "http://api.example.test" },
+  },
 });
 

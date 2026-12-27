@@ -28,10 +28,20 @@ Set `AUTH_SIGNING_SECRET` in `.env` to a random value of at least 32 characters.
 For synthetic development accounts, set `DEV_SEED_PASSWORD` in your environment, migrate the database, then run:
 
 ```powershell
+$env:PYTHONPATH = "."
 python -m scripts.seed_dev
 ```
 
 The script uses `example.test` email addresses and synthetic facility details. It does not overwrite users that already exist.
+
+Seeded accounts and facilities
+
+| Email | Facility |
+| --- | --- |
+| `worker@example.test` | `DEV-CLINIC` |
+| `doctor@example.test` | `DEV-CENTRAL` |
+| `hospital-admin@example.test` | `DEV-CENTRAL` |
+| `system-operator@example.test` | None |
 
 ## Audit logs
 
@@ -79,13 +89,13 @@ uvicorn app.main:app --reload
 
 Open `http://127.0.0.1:8000/docs`. `GET /api/v1/health` runs `SELECT 1` against PostgreSQL and returns `{"status":"ok"}` when the database is reachable.
 
-## Verify
+## Testing
 
 ```powershell
 pytest
 ```
 
-The health test substitutes a test session. Model and auth tests use `TEST_DATABASE_URL` and skip their database cases when it is unset; point it at a dedicated PostgreSQL test database before running them. In PowerShell, set it for the current window with:
+The health test substitutes a test session. Database tests are skipped unless `TEST_DATABASE_URL` points to a throwaway PostgreSQL database. In PowerShell, set it for the current window with:
 
 ```powershell
 $env:TEST_DATABASE_URL = "postgresql+psycopg://postgres:YOUR_PASSWORD@localhost:5432/smart_medical_kitbox_test"

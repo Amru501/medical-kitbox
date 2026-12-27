@@ -11,3 +11,5 @@ pikepdf
 # Optional: install boto3 when EMAIL_BACKEND=ses
 pytest
 httpx
+# test only
+pymupdf

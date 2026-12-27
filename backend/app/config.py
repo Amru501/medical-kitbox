@@ -11,7 +11,7 @@ class Settings(BaseSettings):
     sensitive_rate_limit_per_minute: int = 30
     max_request_body_bytes: int = 2_097_152
     cors_allowed_origins: str = (
-        "https://localhost,http://localhost,http://localhost:5173,https://localhost:5173,capacitor://localhost"
+        "https://localhost,http://localhost,http://localhost:5173,https://localhost:5173,http://localhost:5174,capacitor://localhost"
     )
     totp_encryption_key: str | None = None
     mfa_require_enrollment: bool = False
