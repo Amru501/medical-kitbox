@@ -1,8 +1,8 @@
 from datetime import datetime, timedelta, timezone
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, HTTPException, Query, status
+from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from app.auth.dependencies import require_role, require_user
@@ -30,6 +30,33 @@ def _get_consent(db: Session, consent_id: UUID) -> Consent:
     if consent is None:
         raise HTTPException(status_code=404, detail="Consent request not found")
     return consent
+
+
+@router.get("/api/v1/consents", response_model=list[ConsentRead])
+def list_consents(
+    direction: str = Query(default="all", pattern="^(incoming|outgoing|all)$"),
+    status_filter: ConsentStatus | None = Query(default=None, alias="status"),
+    user: User = Depends(require_role(*FACILITY_STAFF)),
+    db: Session = Depends(get_db),
+) -> list[ConsentRead]:
+    """List cross-facility consent requests visible to the caller's facility."""
+    facility_id = _facility(user)
+    query = select(Consent)
+    if direction == "incoming":
+        query = query.where(Consent.source_facility_id == facility_id)
+    elif direction == "outgoing":
+        query = query.where(Consent.recipient_facility_id == facility_id)
+    else:
+        query = query.where(
+            or_(
+                Consent.source_facility_id == facility_id,
+                Consent.recipient_facility_id == facility_id,
+            )
+        )
+    if status_filter is not None:
+        query = query.where(Consent.status == status_filter)
+    rows = db.scalars(query.order_by(Consent.requested_at.desc(), Consent.id.desc())).all()
+    return [ConsentRead.model_validate(row) for row in rows]
 
 
 @router.post("/api/v1/consents", response_model=ConsentRead, status_code=status.HTTP_201_CREATED)

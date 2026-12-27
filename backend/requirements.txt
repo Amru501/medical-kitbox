@@ -5,5 +5,9 @@ psycopg[binary]
 alembic
 pydantic-settings
 argon2-cffi
+cryptography
+reportlab
+pikepdf
+# Optional: install boto3 when EMAIL_BACKEND=ses
 pytest
 httpx

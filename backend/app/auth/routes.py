@@ -8,13 +8,17 @@ from uuid import UUID
 from argon2 import PasswordHasher, Type
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from fastapi import APIRouter, Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from app.auth.dependencies import require_user
+from app.auth.dependencies import require_role, require_user
 from app.auth.schemas import (
     LoginRequest,
     LogoutRequest,
+    MfaEnableRequest,
+    MfaSetupResponse,
+    MfaStatusResponse,
     RefreshRequest,
     TokenResponse,
 )
@@ -23,10 +27,19 @@ from app.auth.tokens import (
     create_refresh_token,
     hash_refresh_token,
 )
+from app.auth.totp import (
+    MFA_ROLES,
+    decrypt_totp_secret,
+    encrypt_totp_secret,
+    generate_totp_secret,
+    totp_provisioning_uri,
+    verify_totp,
+)
 from app.config import settings
 from app.db.session import get_db
 from app.models.refresh_token import RefreshToken
-from app.models.user import User
+from app.models.user import User, UserRole
+from app.security import enforce_sensitive_rate_limit
 from app.services.audit import record_audit
 
 
@@ -190,6 +203,76 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
         db.commit()
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid email or password")
 
+    if user.role in MFA_ROLES:
+        if user.totp_enabled and user.totp_secret_encrypted:
+            if not payload.totp_code:
+                record_audit(
+                    db,
+                    actor_id=user.id,
+                    action="auth.mfa_required",
+                    resource_type="user",
+                    resource_id=user.id,
+                    facility_id=user.facility_id,
+                    result="failure",
+                    metadata={"reason": "mfa_required"},
+                )
+                db.commit()
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="MFA code required",
+                )
+            secret = decrypt_totp_secret(user.totp_secret_encrypted)
+            if not verify_totp(secret, payload.totp_code):
+                user.failed_login_attempts += 1
+                record_audit(
+                    db,
+                    actor_id=user.id,
+                    action="auth.mfa_failure",
+                    resource_type="user",
+                    resource_id=user.id,
+                    facility_id=user.facility_id,
+                    result="failure",
+                    metadata={"reason": "invalid_mfa"},
+                )
+                if user.failed_login_attempts >= 5:
+                    user.locked_until = now + LOCKOUT_DURATION
+                    record_audit(
+                        db,
+                        actor_id=user.id,
+                        action="auth.lockout",
+                        resource_type="user",
+                        resource_id=user.id,
+                        facility_id=user.facility_id,
+                        result="locked",
+                        metadata={"reason": "account_locked", "lockout_minutes": 15},
+                    )
+                db.commit()
+                if user.locked_until is not None:
+                    raise HTTPException(
+                        status_code=status.HTTP_423_LOCKED,
+                        detail="Account temporarily locked",
+                    )
+                raise HTTPException(
+                    status_code=status.HTTP_401_UNAUTHORIZED,
+                    detail="Invalid MFA code",
+                )
+        elif settings.mfa_require_enrollment:
+            record_audit(
+                db,
+                actor_id=user.id,
+                action="auth.mfa_required",
+                resource_type="user",
+                resource_id=user.id,
+                facility_id=user.facility_id,
+                result="denied",
+                metadata={"reason": "mfa_enrollment_required"},
+            )
+            db.commit()
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="MFA enrollment required",
+            )
+
     user.failed_login_attempts = 0
     user.locked_until = None
     result = _token_response(db, user.id)
@@ -206,8 +289,82 @@ def login(payload: LoginRequest, request: Request, db: Session = Depends(get_db)
     return result
 
 
+@router.post("/mfa/setup", response_model=MfaSetupResponse)
+def setup_mfa(
+    request: Request,
+    user: User = Depends(require_role(UserRole.doctor, UserRole.hospital_admin)),
+    db: Session = Depends(get_db),
+) -> JSONResponse:
+    """Create a pending encrypted TOTP secret for doctor or hospital_admin roles."""
+    enforce_sensitive_rate_limit(request, "mfa_setup", limit=10)
+    if user.totp_enabled:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="MFA is already enabled")
+    secret = generate_totp_secret()
+    user.totp_secret_encrypted = encrypt_totp_secret(secret)
+    record_audit(
+        db,
+        actor_id=user.id,
+        action="auth.mfa_setup",
+        resource_type="user",
+        resource_id=user.id,
+        facility_id=user.facility_id,
+        result="success",
+    )
+    db.commit()
+    payload = MfaSetupResponse(
+        secret=secret,
+        provisioning_uri=totp_provisioning_uri(secret, user_id=user.id),
+    )
+    return JSONResponse(
+        content=payload.model_dump(mode="json"),
+        headers={"Cache-Control": "no-store"},
+    )
+
+
+@router.post("/mfa/enable", response_model=MfaStatusResponse)
+def enable_mfa(
+    payload: MfaEnableRequest,
+    request: Request,
+    user: User = Depends(require_role(UserRole.doctor, UserRole.hospital_admin)),
+    db: Session = Depends(get_db),
+) -> MfaStatusResponse:
+    """Verify a live TOTP code and enable mandatory MFA on the account."""
+    enforce_sensitive_rate_limit(request, "mfa_enable", limit=10)
+    if user.totp_enabled:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="MFA is already enabled")
+    if not user.totp_secret_encrypted:
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="Run MFA setup first")
+    secret = decrypt_totp_secret(user.totp_secret_encrypted)
+    if not verify_totp(secret, payload.totp_code):
+        record_audit(
+            db,
+            actor_id=user.id,
+            action="auth.mfa_enable_failed",
+            resource_type="user",
+            resource_id=user.id,
+            facility_id=user.facility_id,
+            result="failure",
+            metadata={"reason": "invalid_mfa"},
+        )
+        db.commit()
+        raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Invalid MFA code")
+    user.totp_enabled = True
+    record_audit(
+        db,
+        actor_id=user.id,
+        action="auth.mfa_enabled",
+        resource_type="user",
+        resource_id=user.id,
+        facility_id=user.facility_id,
+        result="success",
+    )
+    db.commit()
+    return MfaStatusResponse(totp_enabled=True)
+
+
 @router.post("/refresh", response_model=TokenResponse)
-def refresh(payload: RefreshRequest, db: Session = Depends(get_db)) -> TokenResponse:
+def refresh(payload: RefreshRequest, request: Request, db: Session = Depends(get_db)) -> TokenResponse:
+    enforce_sensitive_rate_limit(request, "auth_refresh")
     current = db.scalar(
         select(RefreshToken)
         .where(RefreshToken.token_hash == hash_refresh_token(payload.refresh_token))

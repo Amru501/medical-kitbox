@@ -11,6 +11,7 @@ from app.models.person import Person
 from app.models.person_event import PersonEvent, PersonEventType
 from app.models.observation import GlucoseContext, Observation, ObservationSource, ObservationType
 from app.models.refresh_token import RefreshToken
+from app.models.report import VisitReport
 from app.models.review import Review, ReviewStatus
 from app.models.sync_receipt import SyncConflict, SyncReceipt
 from app.models.user import User, UserRole
@@ -23,6 +24,6 @@ __all__ = [
     "AuditLog", "EmailVerificationCode", "Facility", "Household", "HouseholdAssignment",
     "Device", "Encounter", "GlucoseContext", "HealthProfile", "Observation", "ObservationSource",
     "ObservationType", "Person", "PersonEvent", "PersonEventType", "RefreshToken", "User", "UserRole",
-    "Visit", "VisitMember", "SyncConflict", "SyncReceipt", "Review", "ReviewStatus",
+    "Visit", "VisitMember", "VisitReport", "SyncConflict", "SyncReceipt", "Review", "ReviewStatus",
     "Consent", "ConsentStatus", "AccessGrant"
 ]

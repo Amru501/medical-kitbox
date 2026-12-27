@@ -11,6 +11,12 @@ _SAFE_REASONS = {
     "account_inactive",
     "account_locked",
     "rate_limited",
+    "email_unverified",
+    "email_delivery_failed",
+    "no_head_email",
+    "mfa_required",
+    "mfa_enrollment_required",
+    "invalid_mfa",
 }
 _SAFE_METADATA_KEYS = {"reason", "lockout_minutes", "token_revoked"}
 

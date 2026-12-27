@@ -69,6 +69,23 @@ def review_visit(visit_id: UUID, payload: ReviewInput,
     return ReviewRead.model_validate(review)
 
 
+@router.get("/api/v1/visits/{visit_id}/review", response_model=ReviewRead)
+def get_visit_review(
+    visit_id: UUID,
+    user: User = Depends(require_role(UserRole.doctor, UserRole.hospital_admin)),
+    db: Session = Depends(get_db),
+) -> ReviewRead:
+    visit = db.get(Visit, visit_id)
+    if visit is None:
+        raise HTTPException(status_code=404, detail="Visit not found")
+    if visit.facility_id != _facility_id(user):
+        raise HTTPException(status_code=403, detail="Facility access denied")
+    review = db.scalar(select(Review).where(Review.visit_id == visit.id))
+    if review is None:
+        raise HTTPException(status_code=404, detail="Review not found")
+    return ReviewRead.model_validate(review)
+
+
 @router.get("/api/v1/hospital/dashboard", response_model=DashboardCounts)
 def hospital_dashboard(user: User = Depends(require_role(UserRole.doctor, UserRole.hospital_admin)),
                        db: Session = Depends(get_db)) -> DashboardCounts:

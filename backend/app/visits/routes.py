@@ -193,12 +193,13 @@ def person_visits(person_id: UUID, user: User = Depends(require_user), db: Sessi
 
 @router.post("/api/v1/observations/{observation_id}/amend", response_model=ObservationRead, status_code=201)
 def amend_observation(observation_id: UUID, payload: ObservationInput,
-                      user: User = Depends(require_role(UserRole.worker)), db: Session = Depends(get_db)) -> ObservationRead:
+                      user: User = Depends(require_role(UserRole.worker, UserRole.doctor)),
+                      db: Session = Depends(get_db)) -> ObservationRead:
     original = db.get(Observation, observation_id)
     if original is None:
         raise HTTPException(status_code=404, detail="Observation not found")
     encounter = db.get(Encounter, original.encounter_id)
-    visit, household = _visit_scope(db, encounter.visit_id, user, worker_only=True)
+    visit, household = _visit_scope(db, encounter.visit_id, user, worker_only=False)
     if payload.type != original.type:
         raise HTTPException(status_code=422, detail="Amendment must keep the original observation type")
     values = payload.model_dump()
@@ -230,6 +231,34 @@ def get_health_profile(person_id: UUID, user: User = Depends(require_user), db: 
                  resource_id=profile.id, facility_id=household.primary_facility_id, result="success")
     db.commit()
     return HealthProfileSnapshot.model_validate(profile)
+
+
+@router.get("/api/v1/people/{person_id}/health-profile/history", response_model=list[HealthProfileSnapshot])
+def get_health_profile_history(
+    person_id: UUID,
+    user: User = Depends(require_user),
+    db: Session = Depends(get_db),
+) -> list[HealthProfileSnapshot]:
+    """Return all versioned health profile snapshots for a person, newest first."""
+    person, household = _person_scope(db, person_id, user, scope="health_profile")
+    profiles = db.scalars(
+        select(HealthProfile)
+        .where(HealthProfile.person_id == person.id)
+        .order_by(HealthProfile.version.desc())
+    ).all()
+    _audit_person(db, user, household, person.id, "person.view")
+    for profile in profiles:
+        record_audit(
+            db,
+            actor_id=user.id,
+            action="health_profile.read",
+            resource_type="health_profile",
+            resource_id=profile.id,
+            facility_id=household.primary_facility_id,
+            result="success",
+        )
+    db.commit()
+    return [HealthProfileSnapshot.model_validate(profile) for profile in profiles]
 
 
 @router.put("/api/v1/people/{person_id}/health-profile", response_model=HealthProfileSnapshot, status_code=201)

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "./auth/useAuth";
+import { useAppLock } from "./lock/AppLockContext";
 import ConsentPage from "./households/ConsentPage";
 import CreateHouseholdPage from "./households/CreateHouseholdPage";
 import HouseholdPage from "./households/HouseholdPage";
@@ -14,6 +15,7 @@ const pages = ["households", "visits", "followUps", "settings"] as const;
 export default function App() {
   const { t } = useTranslation();
   const { me, logout } = useAuth();
+  const appLock = useAppLock();
   const [route, setRoute] = useState(() => parseHash(window.location.hash));
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => {
-                  void logout();
+                  void (appLock ? appLock.requestLogout() : logout());
                 }}
                 className="min-h-16 w-full rounded-md bg-teal-800 text-lg font-semibold text-white"
               >
