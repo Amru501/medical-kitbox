@@ -99,7 +99,7 @@ export default function HeadEmailSection({
             id="head-person"
             value={personId}
             onChange={(event) => pickPerson(event.target.value)}
-            className="min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+            className="min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
           >
             {activePeople.map((person) => (
               <option key={person.id} value={person.id}>
@@ -124,7 +124,7 @@ export default function HeadEmailSection({
                   autoComplete="off"
                   value={email}
                   onChange={(event) => setEmail(event.target.value)}
-                  className="min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+                  className="min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
                 />
                 {fieldError === "required" || fieldError === "emailInvalid" ? (
                   <p role="alert" className="text-base text-red-800">
@@ -134,7 +134,7 @@ export default function HeadEmailSection({
                 <button
                   type="submit"
                   disabled={busy}
-                  className="min-h-16 w-full rounded-md bg-teal-800 text-lg font-semibold text-white disabled:opacity-60"
+                  className="min-h-14 w-full rounded-full bg-[#0a0a0a] text-lg font-medium text-white transition hover:bg-[#262626] disabled:opacity-60"
                 >
                   {t("saveHeadEmail")}
                 </button>
@@ -144,7 +144,7 @@ export default function HeadEmailSection({
                   <button
                     type="button"
                     disabled={busy}
-                    className="min-h-16 w-full rounded-md border border-teal-800 text-lg font-semibold text-teal-800 disabled:opacity-60"
+                    className="min-h-14 w-full rounded-full border border-[#d6d4ce] bg-white text-lg font-medium text-[#111111] transition hover:bg-[#f3f2ee] disabled:opacity-60"
                     onClick={() => onRequestCode(selected.id)}
                   >
                     {t("sendCode")}
@@ -159,7 +159,7 @@ export default function HeadEmailSection({
                       autoComplete="one-time-code"
                       value={code}
                       onChange={(event) => setCode(event.target.value)}
-                      className="min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+                      className="min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
                     />
                     {fieldError === "codeInvalid" ? (
                       <p role="alert" className="text-base text-red-800">
@@ -169,7 +169,7 @@ export default function HeadEmailSection({
                     <button
                       type="submit"
                       disabled={busy}
-                      className="min-h-16 w-full rounded-md bg-teal-800 text-lg font-semibold text-white disabled:opacity-60"
+                      className="min-h-14 w-full rounded-full bg-[#0a0a0a] text-lg font-medium text-white transition hover:bg-[#262626] disabled:opacity-60"
                     >
                       {t("verifyCode")}
                     </button>
@@ -177,12 +177,12 @@ export default function HeadEmailSection({
                 </>
               ) : null}
               {household.head_person_id === selected.id ? (
-                <p className="text-lg font-medium text-teal-900">{t("isHouseholdHead")}</p>
+                <p className="text-lg font-medium text-[#0a0a0a]">{t("isHouseholdHead")}</p>
               ) : (
                 <button
                   type="button"
                   disabled={busy || !selected.email_verified_at}
-                  className="min-h-16 w-full rounded-md bg-teal-800 text-lg font-semibold text-white disabled:opacity-60"
+                  className="min-h-14 w-full rounded-full bg-[#0a0a0a] text-lg font-medium text-white transition hover:bg-[#262626] disabled:opacity-60"
                   onClick={() => onSetHead(selected.id)}
                 >
                   {t("setAsHead")}

@@ -55,24 +55,28 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900">
-      <header className="border-b border-slate-200 bg-teal-900 text-white">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-5 py-4">
-          <div>
-            <p className="text-lg font-semibold">Smart Medical Kitbox</p>
-            <p className="text-xs text-teal-100">{ROLE_LABELS[user.role] ?? user.role}</p>
+    <div className="min-h-dvh bg-[#faf9f6] text-[#0a0a0a]">
+      <header className="sticky top-0 z-10 border-b border-[#e6e4df] bg-[#faf9f6]/95 backdrop-blur">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <p className="text-base font-semibold tracking-tight text-[#0a0a0a]">
+              Smart Medical Kitbox
+            </p>
+            <span className="rounded-full border border-[#e6e4df] bg-white px-2.5 py-0.5 text-xs font-medium text-[#666562]">
+              {ROLE_LABELS[user.role] ?? user.role}
+            </span>
           </div>
-          <nav aria-label="Main navigation" className="flex flex-wrap gap-1">
+          <nav aria-label="Main navigation" className="flex flex-wrap items-center gap-1 rounded-full bg-[#f2f1ed] p-1">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 aria-current={activePage === item.id ? "page" : undefined}
                 onClick={() => goToTab(item.id)}
-                className={`rounded-md px-3 py-2 text-sm font-medium ${
+                className={`rounded-full px-3.5 py-1.5 text-sm font-medium transition ${
                   activePage === item.id
-                    ? "bg-white text-teal-900"
-                    : "text-teal-50 hover:bg-teal-800"
+                    ? "bg-white text-[#0a0a0a] shadow-xs"
+                    : "text-[#666562] hover:text-[#0a0a0a]"
                 }`}
               >
                 {item.label}
@@ -82,7 +86,7 @@ export default function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-5 py-8">
+      <main className="mx-auto max-w-6xl px-6 py-10">
         {activePage === "dashboard" ? (
           <DashboardPage onOpenHouseholds={openHouseholdsWithStatus} />
         ) : null}
@@ -129,22 +133,25 @@ export default function App() {
           <AuditLogsPage />
         ) : null}
         {activePage === "settings" ? (
-          <section className="max-w-md space-y-4">
-            <h1 className="text-2xl font-bold">Settings</h1>
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-3 text-sm">
+          <section className="max-w-lg space-y-6">
+            <div>
+              <h1 className="text-3xl font-semibold tracking-tight text-[#0a0a0a]">Settings</h1>
+              <p className="mt-1.5 text-sm text-[#666562]">Your account details for this portal.</p>
+            </div>
+            <div className="space-y-4 rounded-2xl border border-[#e6e4df] bg-white p-6 text-sm">
               <div>
-                <p className="font-medium text-slate-500">Name</p>
-                <p className="text-base text-slate-900">{user.full_name}</p>
+                <p className="text-xs font-medium uppercase tracking-wide text-[#666562]">Name</p>
+                <p className="mt-1 text-base font-medium text-[#0a0a0a]">{user.full_name}</p>
               </div>
-              <div>
-                <p className="font-medium text-slate-500">Role</p>
-                <p className="text-base text-slate-900">{ROLE_LABELS[user.role] ?? user.role}</p>
+              <div className="border-t border-[#e6e4df] pt-4">
+                <p className="text-xs font-medium uppercase tracking-wide text-[#666562]">Role</p>
+                <p className="mt-1 text-base font-medium text-[#0a0a0a]">{ROLE_LABELS[user.role] ?? user.role}</p>
               </div>
             </div>
             <button
               type="button"
               onClick={() => { void logout(); }}
-              className="min-h-11 rounded-md bg-teal-800 px-5 text-sm font-semibold text-white hover:bg-teal-900"
+              className="min-h-11 rounded-full bg-[#0a0a0a] px-6 text-sm font-medium text-white transition hover:bg-[#262626]"
             >
               Log out
             </button>

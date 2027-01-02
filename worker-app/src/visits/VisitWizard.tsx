@@ -12,9 +12,9 @@ import { saveVisitLocal } from "./saveVisitLocal";
 import { emptyEncounter, type EncounterDraft, type ExistingEvent, type GlucoseContext, type NewMember, type VisitDraft } from "./types";
 import { readingKey, validateVisit, type ReadingErrors } from "./visitValidation";
 
-const inputClass = "mt-2 min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg";
-const buttonClass = "min-h-14 rounded-md bg-teal-800 px-4 text-lg font-semibold text-white disabled:opacity-50";
-const secondaryClass = "min-h-14 rounded-md border border-teal-800 px-4 text-lg font-semibold text-teal-900";
+const inputClass = "mt-1.5 min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg text-[#0a0a0a]";
+const buttonClass = "min-h-14 rounded-full bg-[#0a0a0a] px-6 text-lg font-medium text-white transition hover:bg-[#262626] disabled:opacity-50";
+const secondaryClass = "min-h-14 rounded-full border border-[#d6d4ce] bg-white px-6 text-lg font-medium text-[#111111] transition hover:bg-[#f3f2ee]";
 const today = () => new Date().toISOString().slice(0, 10);
 const uuid = () => crypto.randomUUID();
 const localDateTime = () => {
@@ -192,7 +192,7 @@ function Selection({ draft, onChange }: { draft: VisitDraft; onChange: (draft: V
   }
   return <>
     <fieldset className="space-y-3"><legend className="text-xl font-semibold">{t("visit.present")}</legend>
-      {draft.people.map(person => <label key={person.id} className="flex min-h-14 items-center gap-3 rounded border bg-white px-3 text-lg">
+      {draft.people.map(person => <label key={person.id} className="flex min-h-14 items-center gap-3 rounded-2xl border border-[#e6e4df] bg-white px-4 text-lg">
         <input className="h-6 w-6" type="checkbox" checked={draft.presentIds.includes(person.id)}
           disabled={draft.events.some(e => e.personId === person.id)} onChange={() => toggle(person.id)} />
         {person.full_name}</label>)}
@@ -243,7 +243,7 @@ function NewMemberEditor({ onAdd }: { onAdd: (member: NewMember) => void }) {
   const [kind, setKind] = useState<NewMember["eventType"]>("new_member");
   const [date, setDate] = useState(today);
   const [present, setPresent] = useState(false);
-  return <form className="space-y-3 rounded border bg-white p-4" onSubmit={e => {
+  return <form className="space-y-3 rounded-2xl border border-[#e6e4df] bg-white p-5" onSubmit={e => {
     e.preventDefault();
     if (!name.trim() || !relationship.trim() || !dob || !sex || !date) return;
     onAdd({ localId: uuid(), person: { full_name: name.trim(), date_of_birth: dob, sex,
@@ -280,7 +280,7 @@ function EncounterForm({ name, personId, entry, types, errors, onChange }: {
       value, context, measuredAt: entry.readings[type]?.measuredAt || localDateTime(),
     } } });
   }
-  return <section className="space-y-4 rounded-lg border bg-white p-4">
+  return <section className="space-y-4 rounded-2xl border border-[#e6e4df] bg-white p-5">
     <h2 className="text-2xl font-semibold">{name}</h2>
     {types.map(type => {
       const rule = clinicalPolicy.readings[type];
@@ -319,7 +319,7 @@ function EncounterForm({ name, personId, entry, types, errors, onChange }: {
 
 function ReadingSummary({ prepared, nameFor }: { prepared: PreparedVisit; nameFor: (id: string) => string }) {
   const { t } = useTranslation();
-  return <div className="space-y-4">{prepared.encounters.map(encounter => <section key={encounter.person_id} className="rounded border bg-white p-4">
+  return <div className="space-y-4">{prepared.encounters.map(encounter => <section key={encounter.person_id} className="rounded-2xl border border-[#e6e4df] bg-white p-5">
     <h2 className="text-xl font-semibold">{nameFor(encounter.person_id)}</h2>
     {encounter.observations?.length ? <ul>{encounter.observations.map(obs => <li key={obs.client_id} className="mt-2">
       {t("visit.reading." + obs.type)} · {"value" in obs ? obs.value : ""} {obs.unit} · {new Date(obs.measured_at).toLocaleString()}

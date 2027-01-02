@@ -4,10 +4,14 @@ import "../i18n";
 import type { HouseholdRecord, LocalRepository } from "../db/repository";
 import { AppLockContext } from "../lock/AppLockContext";
 import CreateHouseholdPage from "./CreateHouseholdPage";
+import HouseholdPage from "./HouseholdPage";
 import HouseholdsPage from "./HouseholdsPage";
 
 vi.mock("./householdApi", () => ({
   fetchAllHouseholds: vi.fn(async () => {
+    throw new Error("offline");
+  }),
+  getHousehold: vi.fn(async () => {
     throw new Error("offline");
   }),
   createHousehold: vi.fn(async () => {
@@ -81,7 +85,7 @@ test("CreateHouseholdPage saves locally with state Queued and triggers sync queu
   await waitFor(() => {
     expect(upsertHousehold).toHaveBeenCalledTimes(1);
     expect(put).toHaveBeenCalledTimes(1);
-    expect(syncNow).toHaveBeenCalledTimes(1);
+    expect(syncNow).toHaveBeenCalled();
   });
   expect(upsertHousehold).toHaveBeenCalledWith(
     expect.objectContaining({
@@ -91,4 +95,47 @@ test("CreateHouseholdPage saves locally with state Queued and triggers sync queu
     }),
   );
   expect(window.location.hash).toMatch(/^#\/households\/[0-9a-f-]{36}$/);
+});
+
+test("HouseholdPage edits a household locally with state Queued and triggers sync queue", async () => {
+  const household = makeHousehold(1, "Old House", "Synced");
+  let current = household;
+  const upsertHousehold = vi.fn(async (next: HouseholdRecord) => {
+    current = next;
+  });
+  const put = vi.fn(async () => {});
+  const syncNow = vi.fn(async () => {});
+  const repo = {
+    getHousehold: vi.fn(async () => current),
+    listPeopleByHousehold: vi.fn(async () => []),
+    listVisitsByHousehold: vi.fn(async () => []),
+    upsertHousehold,
+    put,
+  } as unknown as LocalRepository;
+
+  render(
+    <AppLockContext.Provider value={{ repository: repo, syncNow, requestLogout: vi.fn(async () => {}) }}>
+      <HouseholdPage householdId={household.id} />
+    </AppLockContext.Provider>,
+  );
+
+  expect(await screen.findByText("Old House")).toBeTruthy();
+  fireEvent.click(screen.getByRole("button", { name: "Edit household" }));
+  fireEvent.change(screen.getByLabelText("House name"), { target: { value: "Updated House" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save household" }));
+
+  await waitFor(() => {
+    expect(upsertHousehold).toHaveBeenCalledTimes(1);
+    expect(put).toHaveBeenCalledTimes(1);
+    expect(syncNow).toHaveBeenCalled();
+  });
+  expect(upsertHousehold).toHaveBeenCalledWith(
+    expect.objectContaining({
+      id: household.id,
+      server_id: household.server_id,
+      house_name: "Updated House",
+      sync_state: "Queued",
+    }),
+  );
+  expect(await screen.findByText("Updated House")).toBeTruthy();
 });

@@ -358,6 +358,9 @@ export async function cacheServerHouseholds(
   serverHouseholds: HouseholdSummary[],
 ): Promise<void> {
   const existingRows = await repo.listHouseholds();
+  const existingQueue = await repo.list();
+  const knownQueueIds = new Set(existingQueue.map((e) => e.item.client_id));
+  const anchorEntries: QueueEntry[] = [];
   const byServerId = new Map<string, HouseholdRecord>();
   const byId = new Map<string, HouseholdRecord>();
   for (const row of existingRows) {
@@ -370,8 +373,9 @@ export async function cacheServerHouseholds(
     if (match && match.sync_state !== "Synced") {
       continue;
     }
+    const localId = match?.id ?? remote.id;
     await repo.upsertHousehold({
-      id: match?.id ?? remote.id,
+      id: localId,
       server_id: remote.id,
       house_name: remote.house_name,
       building_number: remote.building_number,
@@ -383,6 +387,29 @@ export async function cacheServerHouseholds(
       created_at: match?.created_at ?? remote.created_at,
       updated_at: remote.updated_at,
     });
+    if (!knownQueueIds.has(localId)) {
+      anchorEntries.push({
+        item: {
+          client_id: localId,
+          client_timestamp: match?.created_at ?? remote.created_at,
+          operation: "create",
+          kind: "household",
+          data: {
+            house_name: remote.house_name,
+            building_number: remote.building_number,
+            village_or_ward: remote.village_or_ward,
+          },
+        },
+        state: "Synced",
+        attempts: 1,
+        serverId: remote.id,
+        receivedAt: remote.updated_at,
+      });
+      knownQueueIds.add(localId);
+    }
+  }
+  if (anchorEntries.length > 0) {
+    await repo.put(anchorEntries);
   }
 }
 
@@ -400,6 +427,9 @@ export async function cacheServerHouseholdDetail(
   if (!localHousehold) return;
 
   const existingPeople = await repo.listPeopleByHousehold(localHousehold.id);
+  const existingQueue = await repo.list();
+  const knownQueueIds = new Set(existingQueue.map((e) => e.item.client_id));
+  const anchorEntries: QueueEntry[] = [];
   const byServerId = new Map<string, PersonRecord>();
   const byId = new Map<string, PersonRecord>();
   for (const row of existingPeople) {
@@ -412,8 +442,9 @@ export async function cacheServerHouseholdDetail(
     if (match && match.sync_state !== "Synced") {
       continue;
     }
+    const localId = match?.id ?? person.id;
     await repo.upsertPerson({
-      id: match?.id ?? person.id,
+      id: localId,
       server_id: person.id,
       household_id: localHousehold.id,
       full_name: person.full_name,
@@ -433,5 +464,35 @@ export async function cacheServerHouseholdDetail(
       created_at: match?.created_at ?? person.created_at,
       updated_at: person.updated_at,
     });
+    if (!knownQueueIds.has(localId)) {
+      anchorEntries.push({
+        item: {
+          client_id: localId,
+          client_timestamp: match?.created_at ?? person.created_at,
+          operation: "create",
+          kind: "person",
+          household_client_id: localHousehold.id,
+          data: {
+            full_name: person.full_name,
+            date_of_birth: person.date_of_birth,
+            sex: person.sex,
+            relationship_to_head: person.relationship_to_head,
+            blood_group: person.blood_group,
+            phone: person.phone ?? null,
+            email: person.email ?? null,
+            is_pregnant: person.is_pregnant ?? null,
+            notes_for_doctor: person.notes_for_doctor ?? null,
+          },
+        },
+        state: "Synced",
+        attempts: 1,
+        serverId: person.id,
+        receivedAt: person.updated_at,
+      });
+      knownQueueIds.add(localId);
+    }
+  }
+  if (anchorEntries.length > 0) {
+    await repo.put(anchorEntries);
   }
 }

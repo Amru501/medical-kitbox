@@ -44,33 +44,33 @@ export default function PersonVisitsPage({
   }, [load]);
 
   return (
-    <section aria-labelledby="member-visits-heading" className="space-y-6">
+    <section aria-labelledby="member-visits-heading" className="space-y-8">
       <button
         type="button"
         onClick={onBack}
-        className="min-h-14 rounded-lg border-2 border-slate-300 bg-white px-5 text-lg font-semibold text-slate-900 hover:bg-slate-50"
+        className="min-h-12 rounded-full border border-[#d6d4ce] bg-white px-5 text-base font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
       >
         ← Back to your family
       </button>
 
       <div>
-        <h1 id="member-visits-heading" className="text-3xl font-bold text-slate-900">
+        <h1 id="member-visits-heading" className="text-3xl font-semibold tracking-tight text-[#0a0a0a]">
           {member.full_name}
         </h1>
-        <p className="mt-2 rounded-xl bg-slate-100 p-4 text-base text-slate-800">
+        <p className="mt-3 rounded-2xl border border-[#e6e4df] bg-[#f2f1ed] p-4 text-base text-[#0a0a0a]">
           These numbers are measurements only. They are not a diagnosis.
         </p>
       </div>
 
-      {loading ? <p role="status" className="text-xl text-slate-700">Loading visits…</p> : null}
+      {loading ? <p role="status" className="text-xl text-[#666562]">Loading visits…</p> : null}
 
       {error ? (
-        <div role="alert" className="space-y-4 rounded-xl bg-red-50 p-6 text-red-900">
+        <div role="alert" className="space-y-4 rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900">
           <p className="text-lg font-medium">We could not load these visits right now.</p>
           <button
             type="button"
             onClick={() => { void load(); }}
-            className="min-h-14 rounded-lg bg-red-800 px-6 text-lg font-semibold text-white"
+            className="min-h-14 rounded-full bg-red-800 px-6 text-lg font-medium text-white"
           >
             Try again
           </button>
@@ -79,7 +79,7 @@ export default function PersonVisitsPage({
 
       {!loading && !error ? (
         visits.length === 0 ? (
-          <p className="rounded-xl border border-slate-200 bg-white p-6 text-lg text-slate-700">
+          <p className="rounded-2xl border border-[#e6e4df] bg-white p-6 text-lg text-[#666562]">
             No visits recorded yet.
           </p>
         ) : (
@@ -87,64 +87,64 @@ export default function PersonVisitsPage({
             {visits.map((visit) => {
               const readings = visit.readings ?? [];
               return (
-              <article
-                key={visit.visit_id}
-                className="space-y-4 rounded-2xl border-2 border-slate-200 bg-white p-6 shadow-xs"
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h2 className="text-2xl font-bold text-slate-900">
-                    Visit on {formatSimpleDate(visit.visited_at)}
-                  </h2>
-                  <span className="rounded-full bg-teal-100 px-4 py-1 text-base font-semibold text-teal-950">
-                    {REVIEW_STATUS_LABELS[visit.review_status]}
-                  </span>
-                </div>
-
-                {visit.doctor_note ? (
-                  <div className="rounded-xl border border-teal-200 bg-teal-50 p-4">
-                    <h3 className="text-base font-bold text-teal-950">Doctor&apos;s advice</h3>
-                    <p className="mt-1 text-lg text-slate-900">{visit.doctor_note}</p>
+                <article
+                  key={visit.visit_id}
+                  className="space-y-5 rounded-3xl border border-[#e6e4df] bg-white p-6"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-2xl font-semibold tracking-tight text-[#0a0a0a]">
+                      Visit on {formatSimpleDate(visit.visited_at)}
+                    </h2>
+                    <span className="rounded-full border border-[#e6e4df] bg-[#f2f1ed] px-4 py-1 text-sm font-medium text-[#0a0a0a]">
+                      {REVIEW_STATUS_LABELS[visit.review_status]}
+                    </span>
                   </div>
-                ) : null}
 
-                {visit.follow_up_date ? (
-                  <p className="text-lg text-slate-800">
-                    <span className="font-semibold">Next check date:</span> {visit.follow_up_date}
-                  </p>
-                ) : null}
+                  {visit.doctor_note ? (
+                    <div className="rounded-2xl border border-[#e6e4df] bg-[#faf9f6] p-4">
+                      <h3 className="text-sm font-semibold uppercase tracking-wide text-[#666562]">Doctor&apos;s advice</h3>
+                      <p className="mt-1.5 text-lg text-[#0a0a0a]">{visit.doctor_note}</p>
+                    </div>
+                  ) : null}
 
-                {readings.length === 0 ? (
-                  <p className="text-base text-slate-700">No measurements recorded on this visit.</p>
-                ) : (
-                  <div className="overflow-x-auto rounded-xl border border-slate-200">
-                    <table className="w-full border-collapse text-left text-base">
-                      <thead>
-                        <tr className="border-b border-slate-200 bg-slate-50 font-semibold text-slate-700">
-                          <th className="px-4 py-3">Measurement</th>
-                          <th className="px-4 py-3">Value</th>
-                          <th className="px-4 py-3">Unit</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-slate-200">
-                        {readings.map((reading, index) => {
-                          const label = reading.glucose_context
-                            ? `${READING_NAMES[reading.type]} (${GLUCOSE_CONTEXT_NAMES[reading.glucose_context]})`
-                            : READING_NAMES[reading.type];
-                          return (
-                            <tr key={`${visit.visit_id}-${index}`}>
-                              <td className="px-4 py-3 text-slate-900">{label}</td>
-                              <td className="px-4 py-3 text-lg font-bold text-slate-900">
-                                {formatReadingValue(reading)}
-                              </td>
-                              <td className="px-4 py-3 text-slate-700">{reading.unit}</td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </article>
+                  {visit.follow_up_date ? (
+                    <p className="text-lg text-[#0a0a0a]">
+                      <span className="font-medium text-[#666562]">Next check date:</span> {visit.follow_up_date}
+                    </p>
+                  ) : null}
+
+                  {readings.length === 0 ? (
+                    <p className="text-base text-[#666562]">No measurements recorded on this visit.</p>
+                  ) : (
+                    <div className="overflow-x-auto rounded-2xl border border-[#e6e4df]">
+                      <table className="w-full border-collapse text-left text-base">
+                        <thead>
+                          <tr className="border-b border-[#e6e4df] bg-[#faf9f6] text-xs font-medium uppercase tracking-wide text-[#666562]">
+                            <th className="px-4 py-3">Measurement</th>
+                            <th className="px-4 py-3">Value</th>
+                            <th className="px-4 py-3">Unit</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-[#efede8]">
+                          {readings.map((reading, index) => {
+                            const label = reading.glucose_context
+                              ? `${READING_NAMES[reading.type]} (${GLUCOSE_CONTEXT_NAMES[reading.glucose_context]})`
+                              : READING_NAMES[reading.type];
+                            return (
+                              <tr key={`${visit.visit_id}-${index}`}>
+                                <td className="px-4 py-3.5 text-[#0a0a0a]">{label}</td>
+                                <td className="px-4 py-3.5 text-lg font-semibold text-[#0a0a0a] tabular-nums">
+                                  {formatReadingValue(reading)}
+                                </td>
+                                <td className="px-4 py-3.5 text-[#666562]">{reading.unit}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  )}
+                </article>
               );
             })}
           </div>

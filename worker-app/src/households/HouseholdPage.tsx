@@ -7,18 +7,21 @@ import { SyncStatusBadge } from "../ui/SyncStatusBadge";
 import { go } from "../lib/hashRoute";
 import { ageInYears } from "./age";
 import HeadEmailSection from "./HeadEmailSection";
+import HouseholdForm from "./HouseholdForm";
 import {
   getHousehold,
   requestEmailVerification,
   setHouseholdHead,
   updatePerson,
   verifyPersonEmail,
+  type HouseholdCreate,
   type HouseholdDetail,
   type PersonRead,
 } from "./householdApi";
 import {
   cacheServerHouseholdDetail,
   getLocalHouseholdDetail,
+  updateHouseholdLocal,
   type LocalHouseholdDetail,
   type LocalPersonRead,
 } from "./localHouseholds";
@@ -36,6 +39,8 @@ export default function HouseholdPage({ householdId }: { householdId: string }) 
   const [error, setError] = useState<unknown>(null);
   const [headError, setHeadError] = useState<unknown>(null);
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [savingEdit, setSavingEdit] = useState(false);
 
   const load = useCallback(async () => {
     setError(null);
@@ -91,6 +96,21 @@ export default function HouseholdPage({ householdId }: { householdId: string }) 
     }
   }
 
+  async function saveHouseholdEdit(values: HouseholdCreate) {
+    if (!repo) return;
+    setSavingEdit(true);
+    setError(null);
+    try {
+      await updateHouseholdLocal(repo, householdId, values, { syncNow });
+      setEditing(false);
+      await load();
+    } catch (caught) {
+      setError(caught);
+    } finally {
+      setSavingEdit(false);
+    }
+  }
+
   const people = household?.people ?? [];
   const active = people.filter((person) => person.status === "active");
   const former = people.filter((person) => person.status !== "active");
@@ -99,7 +119,7 @@ export default function HouseholdPage({ householdId }: { householdId: string }) 
     <div>
       <button
         type="button"
-        className="min-h-12 text-lg font-semibold text-teal-900"
+        className="min-h-11 rounded-full border border-[#d6d4ce] bg-white px-4 text-base font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
         onClick={() => go({ name: "tab", tab: "households" })}
       >
         {t("back")}
@@ -115,48 +135,79 @@ export default function HouseholdPage({ householdId }: { householdId: string }) 
         </div>
       ) : null}
       {household === null && error === null ? (
-        <p role="status" className="mt-6 text-lg">
+        <p role="status" className="mt-6 text-lg text-[#666562]">
           {t("loadingHousehold")}
         </p>
       ) : null}
       {household ? (
         <>
-          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-            <h1 className="text-3xl font-bold">{household.house_name}</h1>
-            {"sync_state" in household ? <SyncStatusBadge state={household.sync_state} /> : null}
+          <div className="mt-5 rounded-2xl border border-[#e6e4df] bg-white p-5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h1 className="text-3xl font-semibold tracking-tight text-[#0a0a0a]">{household.house_name}</h1>
+              {"sync_state" in household ? <SyncStatusBadge state={household.sync_state} /> : null}
+            </div>
+            <dl className="mt-4 space-y-3 text-base text-[#666562]">
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">{t("buildingNumber")}</dt>
+                <dd className="mt-0.5 text-lg text-[#0a0a0a]">{household.building_number}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">{t("villageOrWard")}</dt>
+                <dd className="mt-0.5 text-lg text-[#0a0a0a]">{household.village_or_ward}</dd>
+              </div>
+              <div>
+                <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">{t("consentStatus")}</dt>
+                <dd className="mt-0.5 text-lg text-[#0a0a0a]">
+                  {household.consent_recorded_at ? t("consentOnRecord") : t("consentNotOnRecord")}
+                </dd>
+              </div>
+            </dl>
           </div>
-          <dl className="mt-4 space-y-2 text-lg text-slate-700">
-            <div>
-              <dt className="font-medium text-slate-900">{t("buildingNumber")}</dt>
-              <dd>{household.building_number}</dd>
-            </div>
-            <div>
-              <dt className="font-medium text-slate-900">{t("villageOrWard")}</dt>
-              <dd>{household.village_or_ward}</dd>
-            </div>
-            <div>
-              <dt className="font-medium text-slate-900">{t("consentStatus")}</dt>
-              <dd>{household.consent_recorded_at ? t("consentOnRecord") : t("consentNotOnRecord")}</dd>
-            </div>
-          </dl>
+          <div className="mt-5 space-y-3">
+            <button
+              type="button"
+              className="min-h-14 w-full rounded-full bg-[#0a0a0a] text-lg font-medium text-white transition hover:bg-[#262626]"
+              onClick={() => go({ name: "visit-new", householdId })}
+            >
+              {t("visit.start")}
+            </button>
+            {repo ? (
+              <button
+                type="button"
+                className="min-h-14 w-full rounded-full border border-[#d6d4ce] bg-white text-lg font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
+                onClick={() => setEditing((current) => !current)}
+              >
+                {editing ? t("cancel") : t("editHousehold")}
+              </button>
+            ) : null}
+            <button
+              type="button"
+              className="min-h-14 w-full rounded-full border border-[#d6d4ce] bg-white text-lg font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
+              onClick={() => go({ name: "consent", householdId })}
+            >
+              {t("recordConsent")}
+            </button>
+          </div>
+          {editing && repo ? (
+            <section className="mt-5 rounded-2xl border border-[#e6e4df] bg-white p-5">
+              <h2 className="text-xl font-semibold tracking-tight text-[#0a0a0a]">{t("editHousehold")}</h2>
+              <HouseholdForm
+                initial={{
+                  house_name: household.house_name,
+                  building_number: household.building_number,
+                  village_or_ward: household.village_or_ward,
+                }}
+                saving={savingEdit}
+                onSubmit={(values) => {
+                  void saveHouseholdEdit(values);
+                }}
+              />
+            </section>
+          ) : null}
+          <h2 className="mt-8 text-2xl font-semibold tracking-tight text-[#0a0a0a]">{t("members")}</h2>
           <button
             type="button"
-            className="mt-5 min-h-16 w-full rounded-md bg-teal-800 text-lg font-semibold text-white"
-            onClick={() => go({ name: "visit-new", householdId })}
-          >
-            {t("visit.start")}
-          </button>
-          <button
-            type="button"
-            className="mt-5 min-h-16 w-full rounded-md border border-teal-800 text-lg font-semibold text-teal-800"
-            onClick={() => go({ name: "consent", householdId })}
-          >
-            {t("recordConsent")}
-          </button>
-          <h2 className="mt-8 text-2xl font-semibold">{t("members")}</h2>
-          <button
-            type="button"
-            className="mt-3 min-h-16 w-full rounded-md bg-teal-800 text-lg font-semibold text-white"
+            className="mt-3 min-h-14 w-full rounded-full bg-[#0a0a0a] text-lg font-medium text-white transition hover:bg-[#262626]"
             onClick={() => go({ name: "member-new", householdId })}
           >
             {t("addMember")}
@@ -177,21 +228,21 @@ export default function HouseholdPage({ householdId }: { householdId: string }) 
           />
           {visits.length > 0 ? (
             <section className="mt-8">
-              <h2 className="text-2xl font-semibold">{t("visits")}</h2>
+              <h2 className="text-2xl font-semibold tracking-tight text-[#0a0a0a]">{t("visits")}</h2>
               <ul className="mt-3 space-y-3">
                 {visits.map((visit) => (
                   <li
                     key={visit.id}
-                    className="rounded-md border border-slate-300 bg-white px-4 py-3 text-lg"
+                    className="rounded-2xl border border-[#e6e4df] bg-white px-5 py-4 text-lg"
                   >
                     <span className="flex items-center justify-between gap-2">
-                      <span className="font-semibold">
+                      <span className="font-semibold text-[#0a0a0a] tabular-nums">
                         {new Date(visit.visited_at).toLocaleString()}
                       </span>
                       <SyncStatusBadge state={visit.sync_state} />
                     </span>
                     {visit.notes ? (
-                      <span className="block text-slate-700">{visit.notes}</span>
+                      <span className="mt-1 block text-base text-[#666562]">{visit.notes}</span>
                     ) : null}
                   </li>
                 ))}
@@ -247,21 +298,21 @@ function MemberList({
   const { t } = useTranslation();
   return (
     <section className="mt-6">
-      <h3 className="text-xl font-semibold">{heading}</h3>
-      {people.length === 0 ? <p className="mt-2 text-lg text-slate-600">{empty}</p> : null}
+      <h3 className="text-lg font-semibold tracking-tight text-[#0a0a0a]">{heading}</h3>
+      {people.length === 0 ? <p className="mt-2 text-base text-[#666562]">{empty}</p> : null}
       <ul className="mt-3 space-y-3">
         {people.map((person) => (
           <li key={person.id}>
             <button
               type="button"
-              className="min-h-16 w-full rounded-md border border-slate-300 bg-white px-4 py-3 text-left text-lg"
+              className="min-h-16 w-full rounded-2xl border border-[#e6e4df] bg-white px-5 py-4 text-left text-lg transition hover:border-[#c8c5be] hover:bg-[#fdfcfa]"
               onClick={() => go({ name: "member", householdId, personId: person.id })}
             >
               <span className="flex items-center justify-between gap-2">
-                <span className="font-semibold">{person.full_name}</span>
+                <span className="font-semibold text-[#0a0a0a]">{person.full_name}</span>
                 {"sync_state" in person ? <SyncStatusBadge state={person.sync_state} /> : null}
               </span>
-              <span className="block text-slate-700">
+              <span className="mt-0.5 block text-base text-[#666562]">
                 {t("ageYears", { count: ageInYears(person.date_of_birth) })} · {t(`personStatus.${person.status}`)}
                 {headPersonId === person.id ? ` · ${t("isHouseholdHead")}` : ""}
               </span>

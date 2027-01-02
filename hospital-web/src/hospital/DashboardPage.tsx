@@ -30,36 +30,36 @@ export default function DashboardPage({
 
   return (
     <section aria-labelledby="dashboard-heading">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 id="dashboard-heading" className="text-2xl font-bold text-slate-900">
+          <h1 id="dashboard-heading" className="text-3xl font-semibold tracking-tight text-[#0a0a0a]">
             Dashboard
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1.5 text-sm text-[#666562]">
             Visit counts by review status for your facility.
           </p>
         </div>
         <button
           type="button"
           onClick={() => { void load(); }}
-          className="min-h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          className="min-h-10 rounded-full border border-[#d6d4ce] bg-white px-5 text-sm font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
         >
           Refresh
         </button>
       </div>
 
       {loading ? (
-        <p role="status" className="mt-6 text-base text-slate-600">Loading review counts…</p>
+        <p role="status" className="mt-8 text-base text-[#666562]">Loading review counts…</p>
       ) : null}
 
       {error ? (
-        <div role="alert" className="mt-6 rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <div role="alert" className="mt-8 rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
           Could not load dashboard counts. Check your connection and try again.
         </div>
       ) : null}
 
       {!loading && !error && counts ? (
-        <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <StatCard
             label="Pending review"
             value={counts.pending}
@@ -101,23 +101,28 @@ function StatCard({
   tone: "amber" | "teal" | "rose" | "slate";
   onClick: () => void;
 }) {
-  const accent =
+  const dot =
     tone === "amber"
-      ? "border-amber-200 bg-amber-50/50 text-amber-900"
+      ? "bg-amber-500"
       : tone === "teal"
-        ? "border-teal-200 bg-teal-50/50 text-teal-900"
+        ? "bg-emerald-500"
         : tone === "rose"
-          ? "border-rose-200 bg-rose-50/50 text-rose-900"
-          : "border-slate-200 bg-white text-slate-900";
+          ? "bg-rose-500"
+          : "bg-[#0a0a0a]";
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-xl border p-5 text-left shadow-xs transition hover:shadow-sm ${accent}`}
+      className="group rounded-2xl border border-[#e6e4df] bg-white p-6 text-left transition hover:border-[#c8c5be] hover:bg-[#fdfcfa]"
     >
-      <span className="block text-sm font-medium">{label}</span>
-      <span className="mt-2 block text-3xl font-bold tabular-nums">{value}</span>
+      <span className="flex items-center gap-2 text-sm font-medium text-[#666562]">
+        <span className={`h-2 w-2 rounded-full ${dot}`} aria-hidden="true" />
+        {label}
+      </span>
+      <span className="mt-4 block text-4xl font-semibold tracking-tight text-[#0a0a0a] tabular-nums">
+        {value}
+      </span>
     </button>
   );
 }

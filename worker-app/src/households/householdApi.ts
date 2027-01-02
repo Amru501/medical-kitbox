@@ -11,6 +11,7 @@ export type PersonPatch = components["schemas"]["PersonPatch"];
 export type HealthProfileSnapshot = components["schemas"]["HealthProfileSnapshot"];
 export type HealthProfileInput = components["schemas"]["HealthProfileInput"];
 export type MedicineEntry = components["schemas"]["MedicineEntry"];
+export type PersonVisitItem = components["schemas"]["PersonVisitItem"];
 
 const PAGE_SIZE = 100;
 
@@ -174,6 +175,19 @@ export async function getHealthProfile(personId: string): Promise<HealthProfileS
     }
     throwIfApiFailed(response, error);
     return data ?? null;
+  });
+}
+
+export async function fetchPersonVisits(personId: string): Promise<PersonVisitItem[]> {
+  return runApi(async () => {
+    const { data, error, response } = await api.GET("/api/v1/people/{person_id}/visits", {
+      params: { path: { person_id: personId } },
+    });
+    throwIfApiFailed(response, error);
+    if (!data) {
+      throw new ApiError(response.status, "");
+    }
+    return data;
   });
 }
 

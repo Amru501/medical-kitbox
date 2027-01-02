@@ -34,69 +34,69 @@ export default function AuditLogsPage() {
 
   return (
     <section aria-labelledby="audit-logs-heading" className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-4">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 id="audit-logs-heading" className="text-2xl font-bold text-slate-900">
+          <h1 id="audit-logs-heading" className="text-3xl font-semibold tracking-tight text-[#0a0a0a]">
             Audit logs
           </h1>
-          <p className="mt-1 text-sm text-slate-600">
+          <p className="mt-1.5 text-sm text-[#666562]">
             Read-only facility audit trail ({total} event{total === 1 ? "" : "s"}).
           </p>
         </div>
         <button
           type="button"
           onClick={() => { void load(offset); }}
-          className="min-h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          className="min-h-10 rounded-full border border-[#d6d4ce] bg-white px-5 text-sm font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
         >
           Refresh
         </button>
       </div>
 
-      {loading ? <p role="status" className="text-base text-slate-600">Loading audit logs…</p> : null}
+      {loading ? <p role="status" className="text-base text-[#666562]">Loading audit logs…</p> : null}
 
       {error ? (
-        <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
           Could not load audit logs. Check your connection and try again.
         </div>
       ) : null}
 
       {!loading && !error ? (
         items.length === 0 ? (
-          <p className="rounded-md border border-slate-200 bg-white p-6 text-sm text-slate-600">
+          <p className="rounded-2xl border border-[#e6e4df] bg-white p-8 text-sm text-[#666562]">
             No audit events recorded yet.
           </p>
         ) : (
           <>
-            <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-xs">
+            <div className="overflow-x-auto rounded-2xl border border-[#e6e4df] bg-white">
               <table className="w-full border-collapse text-left text-xs">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 font-semibold tracking-wide text-slate-600 uppercase">
-                    <th className="px-3 py-2.5">Timestamp</th>
-                    <th className="px-3 py-2.5">Action</th>
-                    <th className="px-3 py-2.5">Resource</th>
-                    <th className="px-3 py-2.5">Actor ID</th>
-                    <th className="px-3 py-2.5">Result</th>
-                    <th className="px-3 py-2.5">Metadata</th>
+                  <tr className="border-b border-[#e6e4df] text-xs font-medium tracking-wide text-[#666562] uppercase">
+                    <th className="px-4 py-3">Timestamp</th>
+                    <th className="px-4 py-3">Action</th>
+                    <th className="px-4 py-3">Resource</th>
+                    <th className="px-4 py-3">Actor ID</th>
+                    <th className="px-4 py-3">Result</th>
+                    <th className="px-4 py-3">Metadata</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200">
+                <tbody className="divide-y divide-[#efede8]">
                   {items.map((item) => (
-                    <tr key={item.id}>
-                      <td className="px-3 py-2 text-slate-700 whitespace-nowrap">
+                    <tr key={item.id} className="transition hover:bg-[#faf9f6]">
+                      <td className="px-4 py-3 whitespace-nowrap text-[#666562] tabular-nums">
                         {formatDateTimeUtc(item.timestamp)}
                       </td>
-                      <td className="px-3 py-2 font-mono text-slate-900">{item.action}</td>
-                      <td className="px-3 py-2 text-slate-700">
+                      <td className="px-4 py-3 font-mono text-[#0a0a0a]">{item.action}</td>
+                      <td className="px-4 py-3 text-[#666562]">
                         {item.resource_type}
                         {item.resource_id ? (
-                          <span className="ml-1 font-mono text-slate-500">{item.resource_id.slice(0, 8)}</span>
+                          <span className="ml-1 font-mono text-[#9a9893]">{item.resource_id.slice(0, 8)}</span>
                         ) : null}
                       </td>
-                      <td className="px-3 py-2 font-mono text-slate-600">
+                      <td className="px-4 py-3 font-mono text-[#666562]">
                         {item.actor_id ? item.actor_id.slice(0, 8) : "—"}
                       </td>
-                      <td className="px-3 py-2 text-slate-800">{item.result}</td>
-                      <td className="px-3 py-2 font-mono text-slate-600">
+                      <td className="px-4 py-3 text-[#0a0a0a]">{item.result}</td>
+                      <td className="px-4 py-3 font-mono text-[#666562]">
                         {item.metadata ? JSON.stringify(item.metadata) : "—"}
                       </td>
                     </tr>
@@ -105,8 +105,8 @@ export default function AuditLogsPage() {
               </table>
             </div>
 
-            <div className="flex items-center justify-between text-sm text-slate-700">
-              <span>
+            <div className="flex items-center justify-between text-sm text-[#666562]">
+              <span className="tabular-nums">
                 Showing {offset + 1}–{Math.min(offset + items.length, total)} of {total}
               </span>
               <div className="flex gap-2">
@@ -114,7 +114,7 @@ export default function AuditLogsPage() {
                   type="button"
                   disabled={!canPrev}
                   onClick={() => { void load(Math.max(0, offset - PAGE_SIZE)); }}
-                  className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40"
+                  className="min-h-9 rounded-full border border-[#d6d4ce] bg-white px-4 text-sm font-medium text-[#111111] transition hover:bg-[#f3f2ee] disabled:opacity-40"
                 >
                   Previous
                 </button>
@@ -122,7 +122,7 @@ export default function AuditLogsPage() {
                   type="button"
                   disabled={!canNext}
                   onClick={() => { void load(offset + PAGE_SIZE); }}
-                  className="min-h-9 rounded-md border border-slate-300 bg-white px-3 text-sm font-semibold text-slate-800 hover:bg-slate-50 disabled:opacity-40"
+                  className="min-h-9 rounded-full border border-[#d6d4ce] bg-white px-4 text-sm font-medium text-[#111111] transition hover:bg-[#f3f2ee] disabled:opacity-40"
                 >
                   Next
                 </button>

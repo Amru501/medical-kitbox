@@ -56,21 +56,21 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-dvh bg-slate-50 text-slate-900">
-      <header className="bg-teal-900 text-white">
+    <div className="min-h-dvh bg-[#faf9f6] text-[#0a0a0a]">
+      <header className="sticky top-0 z-10 border-b border-[#e6e4df] bg-[#faf9f6]/95 backdrop-blur">
         <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-4 px-5 py-4">
-          <p className="text-xl font-bold">My Family Health</p>
+          <p className="text-lg font-semibold tracking-tight text-[#0a0a0a]">My Family Health</p>
           <button
             type="button"
             onClick={() => signOut()}
-            className="min-h-12 rounded-lg border border-teal-200 px-4 text-base font-semibold text-white hover:bg-teal-800"
+            className="min-h-11 rounded-full border border-[#d6d4ce] bg-white px-5 text-base font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
           >
             Sign out
           </button>
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-5 py-8">
+      <main className="mx-auto max-w-3xl px-5 py-10">
         {selectedMember ? (
           <PersonVisitsPage
             member={selectedMember}

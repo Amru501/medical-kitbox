@@ -208,6 +208,12 @@ export interface LocalRepository extends QueueRepository {
   /** Atomically write a visit, its encounters, observations, optional new people, and queue entries. */
   saveVisitBundle(bundle: VisitBundle): Promise<void>;
 
+  /** Purge synced visits older than cutoffIso; never touches unsynced visits or children. */
+  purgeOldSyncedVisits?(cutoffIso: string): Promise<number>;
+
+  /** Remove an unassigned household cache only when it and all children are Synced. */
+  deleteSyncedHouseholdCache?(householdId: string): Promise<boolean>;
+
   // QueueRepository (sync_queue table)
   list(): Promise<QueueEntry[]>;
   put(entries: QueueEntry[]): Promise<void>;
@@ -640,6 +646,152 @@ export function createRepository(
           );
         }
       });
+    },
+
+    async purgeOldSyncedVisits(cutoffIso) {
+      let purged = 0;
+      await withTransaction(async () => {
+        const candidates = await db.query<{ id: string }>(
+          `SELECT v.id
+           FROM visits v
+           WHERE v.sync_state = 'Synced'
+             AND v.visited_at < ?
+             AND NOT EXISTS (
+               SELECT 1 FROM encounters e
+               WHERE e.visit_id = v.id AND e.sync_state <> 'Synced'
+             )
+             AND NOT EXISTS (
+               SELECT 1 FROM observations o
+               JOIN encounters e ON e.id = o.encounter_id
+               WHERE e.visit_id = v.id AND o.sync_state <> 'Synced'
+             )`,
+          [cutoffIso],
+        );
+        for (const row of candidates) {
+          const encs = await db.query<{ id: string }>(
+            `SELECT id FROM encounters WHERE visit_id = ?`,
+            [row.id],
+          );
+          for (const enc of encs) {
+            await db.run(
+              `DELETE FROM observations WHERE encounter_id = ? AND amends_id IS NOT NULL`,
+              [enc.id],
+              true,
+            );
+            await db.run(
+              `DELETE FROM observations WHERE encounter_id = ?`,
+              [enc.id],
+              true,
+            );
+            await db.run(
+              `DELETE FROM sync_queue WHERE local_id = ? AND state = 'Synced'`,
+              [enc.id],
+              true,
+            );
+          }
+          await db.run(`DELETE FROM encounters WHERE visit_id = ?`, [row.id], true);
+          await db.run(`DELETE FROM visits WHERE id = ?`, [row.id], true);
+          await db.run(
+            `DELETE FROM sync_queue WHERE local_id = ? AND state = 'Synced'`,
+            [row.id],
+            true,
+          );
+          purged += 1;
+        }
+      });
+      return purged;
+    },
+
+    async deleteSyncedHouseholdCache(householdId) {
+      let removed = false;
+      await withTransaction(async () => {
+        const hhRows = await db.query<{ id: string; server_id: string | null; sync_state: QueueState }>(
+          `SELECT id, server_id, sync_state FROM households WHERE id = ?`,
+          [householdId],
+        );
+        const hh = hhRows[0];
+        if (!hh || hh.sync_state !== "Synced" || !hh.server_id) return;
+
+        const unsyncedPeople = await db.query<{ id: string }>(
+          `SELECT id FROM people WHERE household_id = ? AND sync_state <> 'Synced' LIMIT 1`,
+          [householdId],
+        );
+        if (unsyncedPeople.length > 0) return;
+
+        const unsyncedVisits = await db.query<{ id: string }>(
+          `SELECT id FROM visits WHERE household_id = ? AND sync_state <> 'Synced' LIMIT 1`,
+          [householdId],
+        );
+        if (unsyncedVisits.length > 0) return;
+
+        const unsyncedEnc = await db.query<{ id: string }>(
+          `SELECT e.id FROM encounters e JOIN visits v ON v.id = e.visit_id
+           WHERE v.household_id = ? AND e.sync_state <> 'Synced' LIMIT 1`,
+          [householdId],
+        );
+        if (unsyncedEnc.length > 0) return;
+
+        const unsyncedObs = await db.query<{ id: string }>(
+          `SELECT o.id FROM observations o
+           JOIN encounters e ON e.id = o.encounter_id
+           JOIN visits v ON v.id = e.visit_id
+           WHERE v.household_id = ? AND o.sync_state <> 'Synced' LIMIT 1`,
+          [householdId],
+        );
+        if (unsyncedObs.length > 0) return;
+
+        const visitRows = await db.query<{ id: string }>(
+          `SELECT id FROM visits WHERE household_id = ?`,
+          [householdId],
+        );
+        for (const v of visitRows) {
+          const encRows = await db.query<{ id: string }>(
+            `SELECT id FROM encounters WHERE visit_id = ?`,
+            [v.id],
+          );
+          for (const enc of encRows) {
+            await db.run(
+              `DELETE FROM observations WHERE encounter_id = ? AND amends_id IS NOT NULL`,
+              [enc.id],
+              true,
+            );
+            await db.run(`DELETE FROM observations WHERE encounter_id = ?`, [enc.id], true);
+            await db.run(
+              `DELETE FROM sync_queue WHERE local_id = ? AND state = 'Synced'`,
+              [enc.id],
+              true,
+            );
+          }
+          await db.run(`DELETE FROM encounters WHERE visit_id = ?`, [v.id], true);
+          await db.run(
+            `DELETE FROM sync_queue WHERE local_id = ? AND state = 'Synced'`,
+            [v.id],
+            true,
+          );
+        }
+        await db.run(`DELETE FROM visits WHERE household_id = ?`, [householdId], true);
+
+        const peopleRows = await db.query<{ id: string }>(
+          `SELECT id FROM people WHERE household_id = ?`,
+          [householdId],
+        );
+        for (const p of peopleRows) {
+          await db.run(
+            `DELETE FROM sync_queue WHERE local_id = ? AND state = 'Synced'`,
+            [p.id],
+            true,
+          );
+        }
+        await db.run(`DELETE FROM people WHERE household_id = ?`, [householdId], true);
+        await db.run(`DELETE FROM households WHERE id = ?`, [householdId], true);
+        await db.run(
+          `DELETE FROM sync_queue WHERE local_id = ? AND state = 'Synced'`,
+          [householdId],
+          true,
+        );
+        removed = true;
+      });
+      return removed;
     },
 
     async list() {

@@ -127,7 +127,7 @@ export default function PersonForm({
           id="full-name"
           value={fullName}
           onChange={(event) => setFullName(event.target.value)}
-          className="mt-2 min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+          className="mt-1.5 min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
         />
         {errors.full_name ? (
           <p role="alert" className="mt-1 text-base text-red-800">
@@ -144,7 +144,7 @@ export default function PersonForm({
           type="date"
           value={dob}
           onChange={(event) => setDob(event.target.value)}
-          className="mt-2 min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+          className="mt-1.5 min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
         />
         {errors.date_of_birth ? (
           <p role="alert" className="mt-1 text-base text-red-800">
@@ -160,7 +160,7 @@ export default function PersonForm({
           id="sex"
           value={sex}
           onChange={(event) => setSex(event.target.value)}
-          className="mt-2 min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+          className="mt-1.5 min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
         >
           <option value="">{t("choose")}</option>
           {SEX_OPTIONS.map((option) => (
@@ -183,7 +183,7 @@ export default function PersonForm({
           id="relationship"
           value={relationship}
           onChange={(event) => setRelationship(event.target.value)}
-          className="mt-2 min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+          className="mt-1.5 min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
         />
         {errors.relationship_to_head ? (
           <p role="alert" className="mt-1 text-base text-red-800">
@@ -199,7 +199,7 @@ export default function PersonForm({
           id="blood-group"
           value={bloodGroup}
           onChange={(event) => setBloodGroup(event.target.value)}
-          className="mt-2 min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+          className="mt-1.5 min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
         >
           <option value="">{t("choose")}</option>
           {BLOOD_OPTIONS.map((option) => (
@@ -218,7 +218,7 @@ export default function PersonForm({
         <legend className="text-lg font-medium">{t("medicines")}</legend>
         <p className="text-base text-slate-600">{t("medicinesHelp")}</p>
         {medicines.map((row, index) => (
-          <div key={index} className="space-y-3 rounded-md border border-slate-200 p-3">
+          <div key={index} className="space-y-3 rounded-2xl border border-[#e6e4df] bg-white p-4">
             <label className="block text-base font-medium" htmlFor={`medicine-name-${index}`}>
               {t("medicineName")}
             </label>
@@ -230,7 +230,7 @@ export default function PersonForm({
                 next[index] = { ...row, name: event.target.value };
                 setMedicines(next);
               }}
-              className="min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+          className="min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
             />
             <label className="block text-base font-medium" htmlFor={`medicine-dose-${index}`}>
               {t("medicineDose")}
@@ -243,7 +243,7 @@ export default function PersonForm({
                 next[index] = { ...row, dose_as_told: event.target.value };
                 setMedicines(next);
               }}
-              className="min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+          className="min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
             />
             <label className="block text-base font-medium" htmlFor={`medicine-start-${index}`}>
               {t("medicineStart")}
@@ -257,11 +257,11 @@ export default function PersonForm({
                 next[index] = { ...row, start_date: event.target.value };
                 setMedicines(next);
               }}
-              className="min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+          className="min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
             />
             <button
               type="button"
-              className="min-h-12 w-full rounded-md border border-slate-400 text-lg"
+              className="min-h-12 w-full rounded-full border border-[#d6d4ce] bg-white text-base font-medium text-[#111111]"
               onClick={() => setMedicines(medicines.filter((_, itemIndex) => itemIndex !== index))}
             >
               {t("removeMedicine")}
@@ -275,7 +275,7 @@ export default function PersonForm({
         ) : null}
         <button
           type="button"
-          className="min-h-16 w-full rounded-md border border-teal-800 text-lg font-semibold text-teal-800"
+          className="min-h-14 w-full rounded-full border border-[#d6d4ce] bg-white text-lg font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
           onClick={() => setMedicines([...medicines, { ...emptyMedicine }])}
         >
           {t("addMedicine")}
@@ -289,13 +289,13 @@ export default function PersonForm({
           id="notes-for-doctor"
           value={notes}
           onChange={(event) => setNotes(event.target.value)}
-          className="mt-2 min-h-24 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-lg"
+          className="mt-1.5 min-h-24 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 py-3 text-lg"
         />
       </div>
       <button
         type="submit"
         disabled={saving}
-        className="min-h-16 w-full rounded-md bg-teal-800 text-lg font-semibold text-white disabled:opacity-60"
+        className="min-h-14 w-full rounded-full bg-[#0a0a0a] text-lg font-medium text-white transition hover:bg-[#262626] disabled:opacity-60"
       >
         {saving ? t("saving") : t("saveMember")}
       </button>

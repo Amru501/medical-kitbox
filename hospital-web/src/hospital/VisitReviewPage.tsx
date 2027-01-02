@@ -119,62 +119,62 @@ export default function VisitReviewPage({
   const peopleById = new Map((visit?.people_present ?? []).map((p) => [p.id, p]));
 
   return (
-    <section aria-labelledby="visit-review-heading" className="space-y-6">
+    <section aria-labelledby="visit-review-heading" className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <button
           type="button"
           onClick={onBack}
-          className="min-h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          className="min-h-10 rounded-full border border-[#d6d4ce] bg-white px-5 text-sm font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
         >
           Back to queue
         </button>
         <button
           type="button"
           onClick={() => { void load(); }}
-          className="min-h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          className="min-h-10 rounded-full border border-[#d6d4ce] bg-white px-5 text-sm font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
         >
           Refresh
         </button>
       </div>
 
-      {loading ? <p role="status" className="text-base text-slate-600">Loading visit…</p> : null}
+      {loading ? <p role="status" className="text-base text-[#666562]">Loading visit…</p> : null}
 
       {loadError ? (
-        <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
           Could not load this visit. Check your connection and try again.
         </div>
       ) : null}
 
       {!loading && !loadError && visit ? (
         <>
-          <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h1 id="visit-review-heading" className="text-2xl font-bold text-slate-900">
+          <div className="rounded-2xl border border-[#e6e4df] bg-white p-6">
+            <h1 id="visit-review-heading" className="text-3xl font-semibold tracking-tight text-[#0a0a0a]">
               Visit review
             </h1>
-            <p className="mt-1 text-sm text-slate-600">
+            <p className="mt-1.5 text-sm text-[#666562] tabular-nums">
               Visited: {formatDateTimeUtc(visit.visited_at)}
             </p>
             {visit.notes ? (
-              <p className="mt-3 text-sm text-slate-800">Visit notes: {visit.notes}</p>
+              <p className="mt-3 text-sm text-[#0a0a0a]">Visit notes: {visit.notes}</p>
             ) : null}
           </div>
 
           <form
             onSubmit={(e) => { void handleReviewSubmit(e); }}
-            className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs space-y-4"
+            className="space-y-4 rounded-2xl border border-[#e6e4df] bg-white p-6"
             aria-labelledby="review-form-heading"
           >
-            <h2 id="review-form-heading" className="text-lg font-semibold text-slate-900">
+            <h2 id="review-form-heading" className="text-lg font-semibold tracking-tight text-[#0a0a0a]">
               Doctor review
             </h2>
 
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="block">
-                <span className="block text-sm font-medium text-slate-700">Review status</span>
+                <span className="block text-xs font-medium text-[#666562]">Review status</span>
                 <select
                   value={status}
                   onChange={(e) => setStatus(e.target.value as ReviewStatus)}
-                  className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                  className="mt-1.5 min-h-10 w-full rounded-xl border border-[#d6d4ce] bg-white px-3.5 text-sm text-[#0a0a0a]"
                 >
                   <option value="pending">Pending</option>
                   <option value="reviewed">Reviewed</option>
@@ -183,53 +183,53 @@ export default function VisitReviewPage({
               </label>
 
               <label className="block">
-                <span className="block text-sm font-medium text-slate-700">Follow-up date</span>
+                <span className="block text-xs font-medium text-[#666562]">Follow-up date</span>
                 <input
                   type="date"
                   value={followUpDate}
                   onChange={(e) => setFollowUpDate(e.target.value)}
-                  className="mt-1 min-h-10 w-full rounded-md border border-slate-300 bg-white px-3 text-sm"
+                  className="mt-1.5 min-h-10 w-full rounded-xl border border-[#d6d4ce] bg-white px-3.5 text-sm text-[#0a0a0a]"
                 />
               </label>
             </div>
 
             <label className="block">
-              <span className="block text-sm font-medium text-slate-700">Advice / review note</span>
+              <span className="block text-xs font-medium text-[#666562]">Advice / review note</span>
               <textarea
                 rows={4}
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
                 placeholder="Enter review note or follow-up instructions for the field worker."
-                className="mt-1 w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                className="mt-1.5 w-full rounded-xl border border-[#d6d4ce] bg-white px-3.5 py-2.5 text-sm text-[#0a0a0a] placeholder:text-[#9a9893]"
               />
             </label>
 
-            <label className="flex items-center gap-2 text-sm font-medium text-slate-800">
+            <label className="flex items-center gap-2.5 text-sm font-medium text-[#0a0a0a]">
               <input
                 type="checkbox"
                 checked={referralFlag}
                 onChange={(e) => setReferralFlag(e.target.checked)}
-                className="h-4 w-4"
+                className="h-4 w-4 accent-[#0a0a0a]"
               />
               Referral flag
             </label>
 
             {reviewMessage ? (
-              <p role="status" className="rounded-md bg-teal-50 px-3 py-2 text-sm font-medium text-teal-900">
+              <p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 px-3.5 py-2.5 text-sm font-medium text-emerald-900">
                 {reviewMessage}
               </p>
             ) : null}
             {reviewError ? (
-              <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm font-medium text-red-800">
+              <p role="alert" className="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-sm font-medium text-red-800">
                 {reviewError}
               </p>
             ) : null}
 
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3 pt-1">
               <button
                 type="submit"
                 disabled={savingReview}
-                className="min-h-10 rounded-md bg-teal-800 px-5 text-sm font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
+                className="min-h-10 rounded-full bg-[#0a0a0a] px-6 text-sm font-medium text-white transition hover:bg-[#262626] disabled:opacity-60"
               >
                 {savingReview ? "Saving…" : "Save review"}
               </button>
@@ -237,7 +237,7 @@ export default function VisitReviewPage({
                 type="button"
                 disabled={savingReview}
                 onClick={() => { void saveReview("reviewed"); }}
-                className="min-h-10 rounded-md border border-teal-800 bg-white px-5 text-sm font-semibold text-teal-800 hover:bg-teal-50 disabled:opacity-60"
+                className="min-h-10 rounded-full border border-[#d6d4ce] bg-white px-6 text-sm font-medium text-[#111111] transition hover:bg-[#f3f2ee] disabled:opacity-60"
               >
                 Mark reviewed
               </button>
@@ -245,11 +245,11 @@ export default function VisitReviewPage({
           </form>
 
           <section aria-labelledby="encounters-heading" className="space-y-4">
-            <h2 id="encounters-heading" className="text-lg font-semibold text-slate-900">
+            <h2 id="encounters-heading" className="text-lg font-semibold tracking-tight text-[#0a0a0a]">
               Encounters &amp; readings ({visit.encounters.length})
             </h2>
             {visit.encounters.length === 0 ? (
-              <p className="rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-600">
+              <p className="rounded-2xl border border-[#e6e4df] bg-white p-6 text-sm text-[#666562]">
                 No encounters recorded on this visit.
               </p>
             ) : (
@@ -257,59 +257,59 @@ export default function VisitReviewPage({
                 const person = peopleById.get(encounter.person_id);
                 const readingRows = buildReadingRows(encounter.observations ?? []);
                 return (
-                  <article key={encounter.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-                    <h3 className="text-base font-semibold text-slate-900">
+                  <article key={encounter.id} className="space-y-4 rounded-2xl border border-[#e6e4df] bg-white p-6">
+                    <h3 className="text-base font-semibold text-[#0a0a0a]">
                       {person?.full_name ?? encounter.person_id}
                     </h3>
-                    <dl className="grid gap-3 text-sm sm:grid-cols-3">
+                    <dl className="grid gap-4 text-sm sm:grid-cols-3">
                       <div>
-                        <dt className="font-medium text-slate-500">Symptoms</dt>
-                        <dd className="text-slate-900">{encounter.symptoms_text || "—"}</dd>
+                        <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Symptoms</dt>
+                        <dd className="mt-1 text-[#0a0a0a]">{encounter.symptoms_text || "—"}</dd>
                       </div>
                       <div>
-                        <dt className="font-medium text-slate-500">Medicine changes</dt>
-                        <dd className="text-slate-900">{encounter.medicine_changes || "—"}</dd>
+                        <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Medicine changes</dt>
+                        <dd className="mt-1 text-[#0a0a0a]">{encounter.medicine_changes || "—"}</dd>
                       </div>
                       <div>
-                        <dt className="font-medium text-slate-500">Worker follow-up</dt>
-                        <dd className="text-slate-900">{encounter.follow_up_date || "—"}</dd>
+                        <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Worker follow-up</dt>
+                        <dd className="mt-1 text-[#0a0a0a]">{encounter.follow_up_date || "—"}</dd>
                       </div>
                     </dl>
 
                     {readingRows.length === 0 ? (
-                      <p className="text-sm text-slate-600">No readings recorded.</p>
+                      <p className="text-sm text-[#666562]">No readings recorded.</p>
                     ) : (
                       <div className="space-y-3">
-                        <div className="overflow-x-auto rounded-lg border border-slate-200">
+                        <div className="overflow-x-auto rounded-xl border border-[#e6e4df]">
                           <table className="w-full border-collapse text-left text-sm">
                             <thead>
-                              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold tracking-wide text-slate-600 uppercase">
-                                <th className="px-3 py-2">Type</th>
-                                <th className="px-3 py-2">Value</th>
-                                <th className="px-3 py-2">Unit</th>
-                                <th className="px-3 py-2">Source</th>
-                                <th className="px-3 py-2">Record note</th>
-                                <th className="px-3 py-2"><span className="sr-only">Action</span></th>
+                              <tr className="border-b border-[#e6e4df] bg-[#faf9f6] text-xs font-medium tracking-wide text-[#666562] uppercase">
+                                <th className="px-4 py-2.5">Type</th>
+                                <th className="px-4 py-2.5">Value</th>
+                                <th className="px-4 py-2.5">Unit</th>
+                                <th className="px-4 py-2.5">Source</th>
+                                <th className="px-4 py-2.5">Record note</th>
+                                <th className="px-4 py-2.5"><span className="sr-only">Action</span></th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200">
+                            <tbody className="divide-y divide-[#efede8]">
                               {readingRows.map(({ observation, original, amendedByIds }) => {
                                 const typeLabel = observation.glucose_context
                                   ? `${OBSERVATION_LABELS[observation.type]} (${observation.glucose_context})`
                                   : OBSERVATION_LABELS[observation.type];
                                 const isAmendment = Boolean(observation.amends_id);
                                 return (
-                                  <tr key={observation.id} className={isAmendment ? "bg-amber-50/50" : undefined}>
-                                    <td className="px-3 py-2 font-medium text-slate-900">{typeLabel}</td>
-                                    <td className="px-3 py-2 font-semibold text-slate-900">
+                                  <tr key={observation.id} className={isAmendment ? "bg-amber-50/40" : undefined}>
+                                    <td className="px-4 py-3 font-medium text-[#0a0a0a]">{typeLabel}</td>
+                                    <td className="px-4 py-3 font-semibold text-[#0a0a0a] tabular-nums">
                                       {formatReadingValue(observation)}
                                     </td>
-                                    <td className="px-3 py-2 text-slate-700">{observation.unit}</td>
-                                    <td className="px-3 py-2 text-slate-700">{observation.source}</td>
-                                    <td className="px-3 py-2 text-xs text-slate-700">
+                                    <td className="px-4 py-3 text-[#666562]">{observation.unit}</td>
+                                    <td className="px-4 py-3 text-[#666562]">{observation.source}</td>
+                                    <td className="px-4 py-3 text-xs text-[#666562]">
                                       {isAmendment ? (
                                         <div>
-                                          <span className="inline-block rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900">
+                                          <span className="inline-block rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
                                             Amended
                                           </span>
                                           <span className="ml-2">
@@ -319,18 +319,18 @@ export default function VisitReviewPage({
                                           </span>
                                         </div>
                                       ) : amendedByIds.length > 0 ? (
-                                        <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700">
+                                        <span className="inline-block rounded-full border border-[#e6e4df] bg-[#f2f1ed] px-2 py-0.5 font-medium text-[#0a0a0a]">
                                           Original (amended later)
                                         </span>
                                       ) : (
                                         "Original"
                                       )}
                                     </td>
-                                    <td className="px-3 py-2 text-right">
+                                    <td className="px-4 py-3 text-right">
                                       <button
                                         type="button"
                                         onClick={() => setAmendingId(observation.id)}
-                                        className="text-xs font-semibold text-teal-800 hover:underline"
+                                        className="rounded-full border border-[#d6d4ce] bg-white px-3 py-1 text-xs font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
                                       >
                                         Amend
                                       </button>
@@ -453,15 +453,15 @@ function AmendObservationForm({
   return (
     <form
       onSubmit={(e) => { void handleSubmit(e); }}
-      className="rounded-lg border border-amber-300 bg-amber-50 p-4 space-y-3"
+      className="space-y-4 rounded-2xl border border-amber-200 bg-amber-50/60 p-5"
       aria-label="Amend observation"
     >
-      <p className="text-sm font-semibold text-amber-950">
+      <p className="text-sm font-medium text-amber-950">
         Amend {OBSERVATION_LABELS[original.type]} (original {formatReadingValue(original)} {original.unit} stays recorded)
       </p>
       <div className="grid gap-3 sm:grid-cols-3">
         <label className="block">
-          <span className="block text-xs font-medium text-slate-700">
+          <span className="block text-xs font-medium text-[#666562]">
             {isBp ? "Corrected systolic" : "Corrected value"}
           </span>
           <input
@@ -470,39 +470,39 @@ function AmendObservationForm({
             required
             value={value}
             onChange={(e) => setValue(e.target.value)}
-            className="mt-1 min-h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm"
+            className="mt-1 min-h-9 w-full rounded-xl border border-[#d6d4ce] bg-white px-3 text-sm"
           />
         </label>
         {isBp ? (
           <label className="block">
-            <span className="block text-xs font-medium text-slate-700">Corrected diastolic</span>
+            <span className="block text-xs font-medium text-[#666562]">Corrected diastolic</span>
             <input
               type="number"
               step="any"
               required
               value={diastolic}
               onChange={(e) => setDiastolic(e.target.value)}
-              className="mt-1 min-h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm"
+              className="mt-1 min-h-9 w-full rounded-xl border border-[#d6d4ce] bg-white px-3 text-sm"
             />
           </label>
         ) : null}
         <label className="block">
-          <span className="block text-xs font-medium text-slate-700">Unit</span>
+          <span className="block text-xs font-medium text-[#666562]">Unit</span>
           <input
             type="text"
             required
             value={unit}
             onChange={(e) => setUnit(e.target.value)}
-            className="mt-1 min-h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm"
+            className="mt-1 min-h-9 w-full rounded-xl border border-[#d6d4ce] bg-white px-3 text-sm"
           />
         </label>
         {original.type === "glucose" ? (
           <label className="block">
-            <span className="block text-xs font-medium text-slate-700">Glucose context</span>
+            <span className="block text-xs font-medium text-[#666562]">Glucose context</span>
             <select
               value={glucoseContext}
               onChange={(e) => setGlucoseContext(e.target.value as "fasting" | "random" | "post_meal")}
-              className="mt-1 min-h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm"
+              className="mt-1 min-h-9 w-full rounded-xl border border-[#d6d4ce] bg-white px-3 text-sm"
             >
               <option value="fasting">Fasting</option>
               <option value="random">Random</option>
@@ -511,13 +511,13 @@ function AmendObservationForm({
           </label>
         ) : null}
         <label className="block">
-          <span className="block text-xs font-medium text-slate-700">Measured at</span>
+          <span className="block text-xs font-medium text-[#666562]">Measured at</span>
           <input
             type="datetime-local"
             required
             value={measuredAt}
             onChange={(e) => setMeasuredAt(e.target.value)}
-            className="mt-1 min-h-9 w-full rounded-md border border-slate-300 bg-white px-2.5 text-sm"
+            className="mt-1 min-h-9 w-full rounded-xl border border-[#d6d4ce] bg-white px-3 text-sm"
           />
         </label>
       </div>
@@ -530,7 +530,7 @@ function AmendObservationForm({
         <button
           type="submit"
           disabled={submitting}
-          className="min-h-9 rounded-md bg-teal-800 px-4 text-xs font-semibold text-white hover:bg-teal-900 disabled:opacity-60"
+          className="min-h-9 rounded-full bg-[#0a0a0a] px-5 text-xs font-medium text-white transition hover:bg-[#262626] disabled:opacity-60"
         >
           {submitting ? "Saving…" : "Save amendment"}
         </button>
@@ -538,7 +538,7 @@ function AmendObservationForm({
           type="button"
           disabled={submitting}
           onClick={onCancel}
-          className="min-h-9 rounded-md border border-slate-300 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          className="min-h-9 rounded-full border border-[#d6d4ce] bg-white px-5 text-xs font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
         >
           Cancel
         </button>

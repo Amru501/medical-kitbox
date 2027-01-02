@@ -41,12 +41,12 @@ export default function ConsentPage({ householdId }: { householdId: string }) {
     <div>
       <button
         type="button"
-        className="min-h-12 text-lg font-semibold text-teal-900"
+        className="min-h-11 rounded-full border border-[#d6d4ce] bg-white px-4 text-base font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
         onClick={() => go({ name: "household", householdId })}
       >
         {t("back")}
       </button>
-      <h1 className="mt-3 text-3xl font-bold">{t("recordConsent")}</h1>
+      <h1 className="mt-4 text-3xl font-semibold tracking-tight text-[#0a0a0a]">{t("recordConsent")}</h1>
       {error ? (
         <div className="mt-4">
           <ErrorBanner
@@ -58,7 +58,7 @@ export default function ConsentPage({ householdId }: { householdId: string }) {
         </div>
       ) : null}
       {household === null && error === null ? (
-        <p role="status" className="mt-6 text-lg">
+        <p role="status" className="mt-6 text-lg text-[#666562]">
           {t("loadingHousehold")}
         </p>
       ) : null}

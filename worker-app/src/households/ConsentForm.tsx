@@ -106,7 +106,7 @@ export default function ConsentForm({
       <button
         type="submit"
         disabled={saving}
-        className="min-h-16 w-full rounded-md bg-teal-800 text-lg font-semibold text-white disabled:opacity-60"
+        className="min-h-14 w-full rounded-full bg-[#0a0a0a] text-lg font-medium text-white transition hover:bg-[#262626] disabled:opacity-60"
       >
         {saving ? t("saving") : t("saveConsent")}
       </button>

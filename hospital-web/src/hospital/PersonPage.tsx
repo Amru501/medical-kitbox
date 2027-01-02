@@ -77,7 +77,7 @@ export default function PersonPage({
         <button
           type="button"
           onClick={onBack}
-          className="min-h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          className="min-h-10 rounded-full border border-[#d6d4ce] bg-white px-5 text-sm font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
         >
           Back to household
         </button>
@@ -87,32 +87,32 @@ export default function PersonPage({
             void loadDetails();
             void loadTrend(trendType);
           }}
-          className="min-h-10 rounded-md border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-800 hover:bg-slate-50"
+          className="min-h-10 rounded-full border border-[#d6d4ce] bg-white px-5 text-sm font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
         >
           Refresh
         </button>
       </div>
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6 shadow-xs">
-        <h1 id="person-heading" className="text-2xl font-bold text-slate-900">
+      <div className="rounded-2xl border border-[#e6e4df] bg-white p-6">
+        <h1 id="person-heading" className="text-3xl font-semibold tracking-tight text-[#0a0a0a]">
           {person.full_name}
         </h1>
-        <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-4">
+        <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-4">
           <div>
-            <dt className="font-medium text-slate-500">Date of birth</dt>
-            <dd className="text-slate-900">{person.date_of_birth}</dd>
+            <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Date of birth</dt>
+            <dd className="mt-1 text-base text-[#0a0a0a] tabular-nums">{person.date_of_birth}</dd>
           </div>
           <div>
-            <dt className="font-medium text-slate-500">Sex</dt>
-            <dd className="text-slate-900">{person.sex}</dd>
+            <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Sex</dt>
+            <dd className="mt-1 text-base text-[#0a0a0a]">{person.sex}</dd>
           </div>
           <div>
-            <dt className="font-medium text-slate-500">Blood group</dt>
-            <dd className="text-slate-900">{person.blood_group}</dd>
+            <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Blood group</dt>
+            <dd className="mt-1 text-base text-[#0a0a0a]">{person.blood_group}</dd>
           </div>
           <div>
-            <dt className="font-medium text-slate-500">Status</dt>
-            <dd className="text-slate-900">
+            <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Status</dt>
+            <dd className="mt-1 text-base text-[#0a0a0a]">
               {person.status}
               {person.status_date ? ` (${person.status_date})` : ""}
             </dd>
@@ -123,14 +123,14 @@ export default function PersonPage({
       <section aria-labelledby="trends-heading" className="space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 id="trends-heading" className="text-lg font-semibold text-slate-900">
+            <h2 id="trends-heading" className="text-lg font-semibold tracking-tight text-[#0a0a0a]">
               Trends
             </h2>
-            <p className="text-xs text-slate-600">
+            <p className="text-xs text-[#666562]">
               Measurements and units only. No diagnosis or range labels are shown.
             </p>
           </div>
-          <div role="tablist" aria-label="Observation type" className="flex flex-wrap gap-1">
+          <div role="tablist" aria-label="Observation type" className="flex flex-wrap gap-1 rounded-full bg-[#f2f1ed] p-1">
             {OBSERVATION_TYPES.map((type) => (
               <button
                 key={type}
@@ -138,10 +138,10 @@ export default function PersonPage({
                 role="tab"
                 aria-selected={trendType === type}
                 onClick={() => setTrendType(type)}
-                className={`rounded-md px-3 py-1.5 text-xs font-semibold ${
+                className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition ${
                   trendType === type
-                    ? "bg-teal-800 text-white"
-                    : "border border-slate-300 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "bg-white text-[#0a0a0a] shadow-xs"
+                    : "text-[#666562] hover:text-[#0a0a0a]"
                 }`}
               >
                 {OBSERVATION_LABELS[type]}
@@ -151,9 +151,9 @@ export default function PersonPage({
         </div>
 
         {trendLoading ? (
-          <p role="status" className="text-sm text-slate-600">Loading trend data…</p>
+          <p role="status" className="text-sm text-[#666562]">Loading trend data…</p>
         ) : trendError ? (
-          <p role="alert" className="rounded-md border border-red-200 bg-red-50 p-3 text-sm text-red-800">
+          <p role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
             Could not load trend data.
           </p>
         ) : (
@@ -161,10 +161,10 @@ export default function PersonPage({
         )}
       </section>
 
-      {loading ? <p role="status" className="text-base text-slate-600">Loading clinical history…</p> : null}
+      {loading ? <p role="status" className="text-base text-[#666562]">Loading clinical history…</p> : null}
 
       {error ? (
-        <div role="alert" className="rounded-md border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+        <div role="alert" className="rounded-2xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
           Could not load health profile or visit history.
         </div>
       ) : null}
@@ -172,11 +172,11 @@ export default function PersonPage({
       {!loading && !error ? (
         <>
           <section aria-labelledby="visit-history-heading" className="space-y-4">
-            <h2 id="visit-history-heading" className="text-lg font-semibold text-slate-900">
+            <h2 id="visit-history-heading" className="text-lg font-semibold tracking-tight text-[#0a0a0a]">
               Visit history &amp; readings ({visits.length})
             </h2>
             {visits.length === 0 ? (
-              <p className="rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-600">
+              <p className="rounded-2xl border border-[#e6e4df] bg-white p-6 text-sm text-[#666562]">
                 No visits recorded for this person yet.
               </p>
             ) : (
@@ -184,71 +184,71 @@ export default function PersonPage({
                 {visits.map(({ visit, encounter }) => {
                   const readingRows = buildReadingRows(encounter?.observations ?? []);
                   return (
-                    <article key={visit.id} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+                    <article key={visit.id} className="space-y-4 rounded-2xl border border-[#e6e4df] bg-white p-6">
                       <div className="flex flex-wrap items-baseline justify-between gap-2">
-                        <h3 className="text-base font-semibold text-slate-900">
+                        <h3 className="text-base font-semibold text-[#0a0a0a]">
                           Visit on {formatDateTimeUtc(visit.visited_at)}
                         </h3>
                         {encounter?.referral_flag ? (
-                          <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-semibold text-rose-900">
+                          <span className="rounded-full border border-rose-200 bg-rose-50 px-2.5 py-0.5 text-xs font-medium text-rose-800">
                             Referral flagged
                           </span>
                         ) : null}
                       </div>
 
                       {encounter ? (
-                        <dl className="grid gap-3 text-sm sm:grid-cols-3">
+                        <dl className="grid gap-4 text-sm sm:grid-cols-3">
                           <div>
-                            <dt className="font-medium text-slate-500">Symptoms</dt>
-                            <dd className="text-slate-900">{encounter.symptoms_text || "—"}</dd>
+                            <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Symptoms</dt>
+                            <dd className="mt-1 text-[#0a0a0a]">{encounter.symptoms_text || "—"}</dd>
                           </div>
                           <div>
-                            <dt className="font-medium text-slate-500">Medicine changes</dt>
-                            <dd className="text-slate-900">{encounter.medicine_changes || "—"}</dd>
+                            <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Medicine changes</dt>
+                            <dd className="mt-1 text-[#0a0a0a]">{encounter.medicine_changes || "—"}</dd>
                           </div>
                           <div>
-                            <dt className="font-medium text-slate-500">Follow-up date</dt>
-                            <dd className="text-slate-900">{encounter.follow_up_date || "—"}</dd>
+                            <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Follow-up date</dt>
+                            <dd className="mt-1 text-[#0a0a0a]">{encounter.follow_up_date || "—"}</dd>
                           </div>
                         </dl>
                       ) : null}
 
                       {readingRows.length === 0 ? (
-                        <p className="text-sm text-slate-600">No readings recorded on this visit.</p>
+                        <p className="text-sm text-[#666562]">No readings recorded on this visit.</p>
                       ) : (
-                        <div className="overflow-x-auto rounded-lg border border-slate-200">
+                        <div className="overflow-x-auto rounded-xl border border-[#e6e4df]">
                           <table className="w-full border-collapse text-left text-sm">
                             <thead>
-                              <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold tracking-wide text-slate-600 uppercase">
-                                <th className="px-3 py-2">Type</th>
-                                <th className="px-3 py-2">Value</th>
-                                <th className="px-3 py-2">Unit</th>
-                                <th className="px-3 py-2">Source</th>
-                                <th className="px-3 py-2">Measured</th>
-                                <th className="px-3 py-2">Record note</th>
+                              <tr className="border-b border-[#e6e4df] bg-[#faf9f6] text-xs font-medium tracking-wide text-[#666562] uppercase">
+                                <th className="px-4 py-2.5">Type</th>
+                                <th className="px-4 py-2.5">Value</th>
+                                <th className="px-4 py-2.5">Unit</th>
+                                <th className="px-4 py-2.5">Source</th>
+                                <th className="px-4 py-2.5">Measured</th>
+                                <th className="px-4 py-2.5">Record note</th>
                               </tr>
                             </thead>
-                            <tbody className="divide-y divide-slate-200">
+                            <tbody className="divide-y divide-[#efede8]">
                               {readingRows.map(({ observation, original, amendedByIds }) => {
                                 const typeLabel = observation.glucose_context
                                   ? `${OBSERVATION_LABELS[observation.type]} (${observation.glucose_context})`
                                   : OBSERVATION_LABELS[observation.type];
                                 const isAmendment = Boolean(observation.amends_id);
                                 return (
-                                  <tr key={observation.id} className={isAmendment ? "bg-amber-50/50" : undefined}>
-                                    <td className="px-3 py-2 font-medium text-slate-900">{typeLabel}</td>
-                                    <td className="px-3 py-2 font-semibold text-slate-900">
+                                  <tr key={observation.id} className={isAmendment ? "bg-amber-50/40" : undefined}>
+                                    <td className="px-4 py-3 font-medium text-[#0a0a0a]">{typeLabel}</td>
+                                    <td className="px-4 py-3 font-semibold text-[#0a0a0a] tabular-nums">
                                       {formatReadingValue(observation)}
                                     </td>
-                                    <td className="px-3 py-2 text-slate-700">{observation.unit}</td>
-                                    <td className="px-3 py-2 text-slate-700">{observation.source}</td>
-                                    <td className="px-3 py-2 text-slate-600">
+                                    <td className="px-4 py-3 text-[#666562]">{observation.unit}</td>
+                                    <td className="px-4 py-3 text-[#666562]">{observation.source}</td>
+                                    <td className="px-4 py-3 text-[#666562] tabular-nums">
                                       {formatDateTimeUtc(observation.measured_at)}
                                     </td>
-                                    <td className="px-3 py-2 text-xs text-slate-700">
+                                    <td className="px-4 py-3 text-xs text-[#666562]">
                                       {isAmendment ? (
                                         <div>
-                                          <span className="inline-block rounded bg-amber-100 px-1.5 py-0.5 font-semibold text-amber-900">
+                                          <span className="inline-block rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 font-medium text-amber-800">
                                             Amended
                                           </span>
                                           <span className="ml-2 block sm:inline">
@@ -258,7 +258,7 @@ export default function PersonPage({
                                           </span>
                                         </div>
                                       ) : amendedByIds.length > 0 ? (
-                                        <span className="inline-block rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700">
+                                        <span className="inline-block rounded-full border border-[#e6e4df] bg-[#f2f1ed] px-2 py-0.5 font-medium text-[#0a0a0a]">
                                           Original (amended later)
                                         </span>
                                       ) : (
@@ -280,57 +280,57 @@ export default function PersonPage({
           </section>
 
           <section aria-labelledby="profile-history-heading" className="space-y-4">
-            <h2 id="profile-history-heading" className="text-lg font-semibold text-slate-900">
+            <h2 id="profile-history-heading" className="text-lg font-semibold tracking-tight text-[#0a0a0a]">
               Health profile history ({profiles.length})
             </h2>
             {profiles.length === 0 ? (
-              <p className="rounded-md border border-slate-200 bg-white p-4 text-sm text-slate-600">
+              <p className="rounded-2xl border border-[#e6e4df] bg-white p-6 text-sm text-[#666562]">
                 No health profile versions recorded yet.
               </p>
             ) : (
               <div className="space-y-3">
                 {profiles.map((profile) => (
-                  <article key={profile.version} className="rounded-xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+                  <article key={profile.version} className="space-y-4 rounded-2xl border border-[#e6e4df] bg-white p-6">
                     <div className="flex flex-wrap items-baseline justify-between gap-2">
-                      <h3 className="text-base font-semibold text-slate-900">
+                      <h3 className="text-base font-semibold text-[#0a0a0a]">
                         Version {profile.version}
                       </h3>
-                      <span className="text-xs text-slate-600">
+                      <span className="text-xs text-[#666562] tabular-nums">
                         {formatDateTimeUtc(profile.created_at)}
                       </span>
                     </div>
-                    <dl className="grid gap-3 text-sm sm:grid-cols-2">
+                    <dl className="grid gap-4 text-sm sm:grid-cols-2">
                       <div>
-                        <dt className="font-medium text-slate-500">Conditions</dt>
-                        <dd className="text-slate-900">
+                        <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Conditions</dt>
+                        <dd className="mt-1 text-[#0a0a0a]">
                           {profile.conditions?.length ? profile.conditions.join(", ") : "—"}
                         </dd>
                       </div>
                       <div>
-                        <dt className="font-medium text-slate-500">Allergies</dt>
-                        <dd className="text-slate-900">
+                        <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Allergies</dt>
+                        <dd className="mt-1 text-[#0a0a0a]">
                           {profile.allergies?.length ? profile.allergies.join(", ") : "—"}
                         </dd>
                       </div>
                       <div>
-                        <dt className="font-medium text-slate-500">Medicines</dt>
-                        <dd className="text-slate-900">
+                        <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Medicines</dt>
+                        <dd className="mt-1 text-[#0a0a0a]">
                           {profile.medicines?.length
                             ? profile.medicines.map((m) => `${m.name} (${m.dose_as_told}, since ${m.start_date})`).join("; ")
                             : "—"}
                         </dd>
                       </div>
                       <div>
-                        <dt className="font-medium text-slate-500">Family history</dt>
-                        <dd className="text-slate-900">
+                        <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Family history</dt>
+                        <dd className="mt-1 text-[#0a0a0a]">
                           {profile.family_history?.length
                             ? profile.family_history.map((f) => `${f.condition} (${f.relationship})`).join("; ")
                             : "—"}
                         </dd>
                       </div>
                       <div>
-                        <dt className="font-medium text-slate-500">Past surgeries / hospital stays</dt>
-                        <dd className="text-slate-900">
+                        <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Past surgeries / hospital stays</dt>
+                        <dd className="mt-1 text-[#0a0a0a]">
                           {profile.past_surgeries_or_hospital_stays?.length
                             ? profile.past_surgeries_or_hospital_stays
                                 .map((s) => `${s.kind}: ${s.details}${s.date ? ` (${s.date})` : ""}`)
@@ -339,8 +339,8 @@ export default function PersonPage({
                         </dd>
                       </div>
                       <div>
-                        <dt className="font-medium text-slate-500">Habits &amp; disability</dt>
-                        <dd className="text-slate-900">
+                        <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Habits &amp; disability</dt>
+                        <dd className="mt-1 text-[#0a0a0a]">
                           {[
                             profile.tobacco_habits ? `Tobacco: ${profile.tobacco_habits}` : null,
                             profile.alcohol_habits ? `Alcohol: ${profile.alcohol_habits}` : null,
@@ -349,8 +349,8 @@ export default function PersonPage({
                         </dd>
                       </div>
                       <div className="sm:col-span-2">
-                        <dt className="font-medium text-slate-500">Notes for doctor</dt>
-                        <dd className="text-slate-900">{profile.notes_for_doctor || "—"}</dd>
+                        <dt className="text-xs font-medium uppercase tracking-wide text-[#666562]">Notes for doctor</dt>
+                        <dd className="mt-1 text-[#0a0a0a]">{profile.notes_for_doctor || "—"}</dd>
                       </div>
                     </dl>
                   </article>

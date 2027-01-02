@@ -1,18 +1,18 @@
 import type { QueueState } from "../sync/queue";
 
 const STATE_STYLES: Record<QueueState, string> = {
-  Draft: "bg-slate-100 text-slate-700",
-  Queued: "bg-amber-100 text-amber-900",
-  Syncing: "bg-sky-100 text-sky-900",
-  Synced: "bg-teal-100 text-teal-900",
-  Failed: "bg-red-100 text-red-900",
-  "Needs review": "bg-orange-100 text-orange-950",
+  Draft: "bg-[#f2f1ed] text-[#666562] border-[#e6e4df]",
+  Queued: "bg-amber-50 text-amber-800 border-amber-200",
+  Syncing: "bg-sky-50 text-sky-800 border-sky-200",
+  Synced: "bg-emerald-50 text-emerald-800 border-emerald-200",
+  Failed: "bg-red-50 text-red-800 border-red-200",
+  "Needs review": "bg-orange-50 text-orange-900 border-orange-200",
 };
 
 export function SyncStatusBadge({ state }: { state: QueueState }) {
   return (
     <span
-      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap ${STATE_STYLES[state]}`}
+      className={`inline-block rounded-full border px-2.5 py-0.5 text-xs font-medium whitespace-nowrap ${STATE_STYLES[state]}`}
     >
       {state}
     </span>

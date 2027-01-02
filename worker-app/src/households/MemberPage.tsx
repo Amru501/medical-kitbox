@@ -178,13 +178,15 @@ export default function MemberPage({
     <div>
       <button
         type="button"
-        className="min-h-12 text-lg font-semibold text-teal-900"
+        className="min-h-11 rounded-full border border-[#d6d4ce] bg-white px-4 text-base font-medium text-[#111111] transition hover:bg-[#f3f2ee]"
         onClick={() => go({ name: "household", householdId })}
       >
         {t("back")}
       </button>
-      <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
-        <h1 className="text-3xl font-bold">{isNew ? t("addMember") : t("editMember")}</h1>
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
+        <h1 className="text-3xl font-semibold tracking-tight text-[#0a0a0a]">
+          {isNew ? t("addMember") : t("editMember")}
+        </h1>
         {person && "sync_state" in person ? <SyncStatusBadge state={person.sync_state} /> : null}
       </div>
       {error ? (
@@ -198,7 +200,7 @@ export default function MemberPage({
         </div>
       ) : null}
       {!isNew && initial === null && error === null ? (
-        <p role="status" className="mt-6 text-lg">
+        <p role="status" className="mt-6 text-lg text-[#666562]">
           {t("loadingMember")}
         </p>
       ) : null}

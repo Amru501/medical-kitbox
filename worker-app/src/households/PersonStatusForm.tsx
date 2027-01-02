@@ -50,14 +50,14 @@ export default function PersonStatusForm({
         <button
           type="button"
           disabled={saving}
-          className="min-h-16 w-full rounded-md bg-teal-800 text-lg font-semibold text-white disabled:opacity-60"
+          className="min-h-14 w-full rounded-full bg-[#0a0a0a] text-lg font-medium text-white transition hover:bg-[#262626] disabled:opacity-60"
           onClick={() => onConfirm({ status, status_date: statusDate })}
         >
           {saving ? t("saving") : t("confirmStatus")}
         </button>
         <button
           type="button"
-          className="min-h-16 w-full rounded-md border border-slate-400 text-lg"
+          className="min-h-14 w-full rounded-full border border-[#d6d4ce] bg-white text-lg font-medium text-[#111111]"
           onClick={() => setConfirming(false)}
         >
           {t("back")}
@@ -105,7 +105,7 @@ export default function PersonStatusForm({
           type="date"
           value={statusDate}
           onChange={(event) => setStatusDate(event.target.value)}
-          className="mt-2 min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+          className="mt-1.5 min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
         />
         {errors.status_date ? (
           <p role="alert" className="mt-1 text-base text-red-800">
@@ -113,7 +113,7 @@ export default function PersonStatusForm({
           </p>
         ) : null}
       </div>
-      <button type="submit" className="min-h-16 w-full rounded-md bg-teal-800 text-lg font-semibold text-white">
+      <button type="submit" className="min-h-14 w-full rounded-full bg-[#0a0a0a] text-lg font-medium text-white transition hover:bg-[#262626]">
         {t("continue")}
       </button>
     </form>

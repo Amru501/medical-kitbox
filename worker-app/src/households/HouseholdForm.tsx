@@ -29,16 +29,18 @@ export function validateHouseholdForm(values: HouseholdCreate): HouseholdFormErr
 }
 
 export default function HouseholdForm({
+  initial,
   saving,
   onSubmit,
 }: {
+  initial?: HouseholdCreate;
   saving: boolean;
   onSubmit: (values: HouseholdCreate) => void;
 }) {
   const { t } = useTranslation();
-  const [houseName, setHouseName] = useState("");
-  const [buildingNumber, setBuildingNumber] = useState("");
-  const [villageOrWard, setVillageOrWard] = useState("");
+  const [houseName, setHouseName] = useState(initial?.house_name ?? "");
+  const [buildingNumber, setBuildingNumber] = useState(initial?.building_number ?? "");
+  const [villageOrWard, setVillageOrWard] = useState(initial?.village_or_ward ?? "");
   const [errors, setErrors] = useState<HouseholdFormErrors>({});
 
   function submit(event: FormEvent<HTMLFormElement>) {
@@ -82,7 +84,7 @@ export default function HouseholdForm({
       <button
         type="submit"
         disabled={saving}
-        className="min-h-16 w-full rounded-md bg-teal-800 text-lg font-semibold text-white disabled:opacity-60"
+        className="min-h-14 w-full rounded-full bg-[#0a0a0a] text-lg font-medium text-white transition hover:bg-[#262626] disabled:opacity-60"
       >
         {saving ? t("saving") : t("saveHousehold")}
       </button>
@@ -112,7 +114,7 @@ function Field({
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="mt-2 min-h-12 w-full rounded-md border border-slate-300 bg-white px-3 text-lg"
+        className="mt-1.5 min-h-12 w-full rounded-2xl border border-[#d6d4ce] bg-white px-4 text-lg"
       />
       {error ? (
         <p className="mt-1 text-base text-red-800" role="alert">
